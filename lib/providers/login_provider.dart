@@ -1,8 +1,11 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart';
 
 import '../data/api_client.dart';
 import '../data/auth_service.dart';
 import '../models/auth_user.dart';
+import '../services/device_registration_service.dart';
 
 /// Provider untuk mengelola state autentikasi (login, register, dan sesi user).
 class LoginProvider extends ChangeNotifier {
@@ -36,6 +39,7 @@ class LoginProvider extends ChangeNotifier {
   /// Menyimpan data user hasil pemulihan sesi (`GET /auth/me`).
   void setUser(AuthUser user) {
     _currentUser = user;
+    unawaited(DeviceRegistrationService.instance.sync());
     notifyListeners();
   }
 
@@ -51,6 +55,7 @@ class LoginProvider extends ChangeNotifier {
         password: password,
       );
       _currentUser = result.user;
+      unawaited(DeviceRegistrationService.instance.sync());
       return true;
     } on ApiException catch (e) {
       _errorMessage = e.message;
@@ -81,6 +86,7 @@ class LoginProvider extends ChangeNotifier {
         password: password,
       );
       _currentUser = result.user;
+      unawaited(DeviceRegistrationService.instance.sync());
       return true;
     } on ApiException catch (e) {
       _errorMessage = e.message;
@@ -94,8 +100,9 @@ class LoginProvider extends ChangeNotifier {
     }
   }
 
-  /// Menghapus token perangkat dan data user saat logout.
+  /// Menghapus pendaftaran perangkat di server, token perangkat, dan data user saat logout.
   Future<void> logout() async {
+    await DeviceRegistrationService.instance.unregister();
     await _authService.logout();
     _currentUser = null;
     _errorMessage = null;
