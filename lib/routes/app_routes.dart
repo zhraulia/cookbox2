@@ -20,6 +20,7 @@ import '../screens/session_check_screen.dart';
 import '../screens/menu_catalog_screen.dart';
 import '../screens/not_found_screen.dart';
 import '../screens/order_confirmation_screen.dart';
+import '../screens/order_detail_screen.dart';
 import '../screens/umkm_detail_screen.dart';
 import '../screens/umkm_list_screen.dart';
 import '../screens/order_status_screen.dart';
@@ -52,6 +53,7 @@ class AppRoutes {
   static const String orderConfirmation = '/order-confirmation';
 
   static const String orders = '/orders';
+  static const String orderDetail = '/order-detail';
   static const String review = '/review';
 
   static const String support = '/support';
@@ -145,6 +147,16 @@ class AppRoutes {
         if (args is Order) {
           return MaterialPageRoute<void>(
             builder: (_) => OrderConfirmationScreen(order: args),
+            settings: settings,
+          );
+        }
+        return null;
+
+      case orderDetail:
+        final args = settings.arguments;
+        if (args is String && args.trim().isNotEmpty) {
+          return MaterialPageRoute<void>(
+            builder: (_) => OrderDetailScreen(orderCode: args.trim()),
             settings: settings,
           );
         }

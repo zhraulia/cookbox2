@@ -48,13 +48,23 @@ void _navigateForType(String type, String relatedId, String notificationId) {
     case 'order_confirmed':
     case 'payment':
     case 'order_status':
-      // OrderConfirmationScreen tidak aman dipakai ulang dari notifikasi karena
-      // tombolnya menghapus seluruh stack navigasi ke beranda, jadi arahkan ke AppRoutes.orders.
-      debugPrint(
-        '[FCM] Membuka daftar pesanan '
-        '(type=$type, relatedId=$relatedId, notificationId=$notificationId).',
-      );
-      appNavigatorKey.currentState?.pushNamed(AppRoutes.orders);
+      // Jika relatedId tersedia, buka detail satu pesanan; jika kosong, fallback ke daftar pesanan.
+      if (relatedId.isNotEmpty) {
+        debugPrint(
+          '[FCM] Membuka detail pesanan $relatedId '
+          '(type=$type, notificationId=$notificationId).',
+        );
+        appNavigatorKey.currentState?.pushNamed(
+          AppRoutes.orderDetail,
+          arguments: relatedId,
+        );
+      } else {
+        debugPrint(
+          '[FCM] relatedId kosong, membuka daftar pesanan '
+          '(type=$type, notificationId=$notificationId).',
+        );
+        appNavigatorKey.currentState?.pushNamed(AppRoutes.orders);
+      }
       break;
     default:
       // Anggota modul lain dapat menambahkan case rute masing-masing di sini
