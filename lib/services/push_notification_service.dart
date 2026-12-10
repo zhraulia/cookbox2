@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../firebase_options.dart';
 import '../providers/login_provider.dart';
+import '../providers/notification_provider.dart';
 import '../routes/app_routes.dart';
 import 'device_registration_service.dart';
 
@@ -217,6 +218,9 @@ class PushNotificationService {
   }
 
   void _handleForegroundMessage(RemoteMessage message) {
+    // Perbarui lencana lonceng saat pesan baru masuk di foreground.
+    unawaited(NotificationProvider.instance.refreshUnreadCount());
+
     final title = message.notification?.title ??
         message.data['title']?.toString() ??
         'Notifikasi Baru';

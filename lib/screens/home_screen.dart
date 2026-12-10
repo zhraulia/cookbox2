@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,9 +7,11 @@ import '../routes/app_routes.dart';
 import '../data/item_repository.dart';
 import '../models/item.dart';
 import '../providers/favorites_provider.dart';
+import '../providers/notification_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/cookbox_logo.dart';
+import '../widgets/notification_bell_button.dart';
 import '../widgets/state_views.dart';
 
 // (1) status tampilan
@@ -60,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadItems();
+    unawaited(NotificationProvider.instance.refreshUnreadCount());
   }
 
   // (4) mengambil data + menangani error
@@ -453,7 +458,7 @@ class _HomeHeader extends StatelessWidget {
           onTap: () => Navigator.pushNamed(context, AppRoutes.cart),
         ),
         const SizedBox(width: 8),
-        _HeaderAction(icon: Icons.notifications_none_rounded),
+        const NotificationBellButton(),
       ],
     );
   }
