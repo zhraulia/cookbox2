@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../firebase_options.dart';
 import '../routes/app_routes.dart';
+import 'device_registration_service.dart';
 
 /// Key navigator global untuk navigasi dari tap notifikasi FCM.
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -99,7 +100,7 @@ class PushNotificationService {
       (fid) {
         _currentFid = fid;
         debugPrint('[FCM] FID: $fid');
-        // TODO: Kirim FID ke POST /devices pada tahap berikutnya setelah login terhubung ke API.
+        unawaited(DeviceRegistrationService.instance.onFidReceived(fid));
       },
       onError: (Object error) {
         debugPrint('[FCM] Error pada stream onRegistered: $error');
