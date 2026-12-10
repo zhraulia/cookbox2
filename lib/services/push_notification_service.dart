@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../firebase_options.dart';
+import '../providers/login_provider.dart';
 import '../routes/app_routes.dart';
 import 'device_registration_service.dart';
 
@@ -25,22 +27,23 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   debugPrint('[FCM][Background] Pesan diterima: ${message.messageId}');
 }
 
-/// Memetakan payload `data` notifikasi ke layar tujuan yang sesuai.
-void handleNotificationTap(Map<String, dynamic> data) {
-  if (data.isEmpty) {
-    debugPrint('[FCM] Data notifikasi kosong, tidak ada navigasi.');
-    return;
+/// Penyimpan sementara data notifikasi jika tap terjadi sebelum login/beranda siap.
+Map<String, dynamic>? _pendingNotificationData;
+DateTime? _pendingNotificationSavedAt;
+const Duration _pendingNotificationTtl = Duration(minutes: 10);
+
+bool _isLoggedIn() {
+  try {
+    final context = appNavigatorKey.currentContext;
+    if (context == null) return false;
+    final loginProvider = Provider.of<LoginProvider>(context, listen: false);
+    return loginProvider.currentUser != null;
+  } catch (_) {
+    return false;
   }
+}
 
-  final type = data['type']?.toString() ?? '';
-  final relatedId = data['relatedId']?.toString() ?? '';
-  final notificationId = data['notificationId']?.toString() ?? '';
-
-  if (type.isEmpty) {
-    debugPrint('[FCM] Tipe notifikasi kosong, tidak ada navigasi.');
-    return;
-  }
-
+void _navigateForType(String type, String relatedId, String notificationId) {
   switch (type) {
     case 'order_confirmed':
     case 'payment':
@@ -61,6 +64,75 @@ void handleNotificationTap(Map<String, dynamic> data) {
         '(relatedId=$relatedId, notificationId=$notificationId).',
       );
       break;
+  }
+}
+
+/// Memetakan payload `data` notifikasi ke layar tujuan yang sesuai.
+void handleNotificationTap(Map<String, dynamic> data) {
+  if (data.isEmpty) {
+    debugPrint('[FCM] Data notifikasi kosong, tidak ada navigasi.');
+    return;
+  }
+
+  final type = data['type']?.toString() ?? '';
+  final relatedId = data['relatedId']?.toString() ?? '';
+  final notificationId = data['notificationId']?.toString() ?? '';
+
+  if (type.isEmpty) {
+    debugPrint('[FCM] Tipe notifikasi kosong, tidak ada navigasi.');
+    return;
+  }
+
+  const routableTypes = {'order_confirmed', 'payment', 'order_status'};
+  if (!routableTypes.contains(type)) {
+    _navigateForType(type, relatedId, notificationId);
+    return;
+  }
+
+  if (_isLoggedIn()) {
+    _navigateForType(type, relatedId, notificationId);
+  } else {
+    _pendingNotificationData = Map<String, dynamic>.from(data);
+    _pendingNotificationSavedAt = DateTime.now();
+    debugPrint('[FCM] Belum login, tujuan notifikasi disimpan sebagai pending.');
+  }
+}
+
+/// Menjalankan navigasi notifikasi yang sempat tertunda setelah user tiba di beranda
+/// dalam keadaan sudah login (kedaluwarsa setelah 10 menit).
+void consumePendingNotification() {
+  final pending = _pendingNotificationData;
+  final savedAt = _pendingNotificationSavedAt;
+  if (pending == null || savedAt == null) return;
+
+  if (DateTime.now().difference(savedAt) > _pendingNotificationTtl) {
+    _pendingNotificationData = null;
+    _pendingNotificationSavedAt = null;
+    return;
+  }
+
+  if (!_isLoggedIn()) return;
+
+  final dataCopy = Map<String, dynamic>.from(pending);
+  _pendingNotificationData = null;
+  _pendingNotificationSavedAt = null;
+
+  final type = dataCopy['type']?.toString() ?? '';
+  final relatedId = dataCopy['relatedId']?.toString() ?? '';
+  final notificationId = dataCopy['notificationId']?.toString() ?? '';
+  _navigateForType(type, relatedId, notificationId);
+}
+
+/// Observer navigasi untuk memicu [consumePendingNotification] saat tiba di beranda.
+class NotificationNavigatorObserver extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPush(route, previousRoute);
+    if (route.settings.name == AppRoutes.home) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => consumePendingNotification(),
+      );
+    }
   }
 }
 

@@ -43,6 +43,7 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         navigatorKey: appNavigatorKey,
         scaffoldMessengerKey: appMessengerKey,
+        navigatorObservers: [NotificationNavigatorObserver()],
         debugShowCheckedModeBanner: false,
         title: 'CookBox',
         theme: ThemeData(
