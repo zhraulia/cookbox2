@@ -19,6 +19,7 @@ import '../screens/register_screen.dart';
 import '../screens/session_check_screen.dart';
 import '../screens/menu_catalog_screen.dart';
 import '../screens/not_found_screen.dart';
+import '../screens/notifications_screen.dart';
 import '../screens/order_confirmation_screen.dart';
 import '../screens/order_detail_screen.dart';
 import '../screens/umkm_detail_screen.dart';
@@ -54,6 +55,7 @@ class AppRoutes {
 
   static const String orders = '/orders';
   static const String orderDetail = '/order-detail';
+  static const String notifications = '/notifications';
   static const String review = '/review';
 
   static const String support = '/support';
@@ -191,6 +193,12 @@ class AppRoutes {
       case orders:
         return MaterialPageRoute<void>(
           builder: (_) => const OrderStatusScreen(),
+          settings: settings,
+        );
+
+      case notifications:
+        return MaterialPageRoute<void>(
+          builder: (_) => const NotificationsScreen(),
           settings: settings,
         );
 
