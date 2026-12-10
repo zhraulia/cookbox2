@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "91153963084",
+    "project_id": "cookbox-12345",
+    "storage_bucket": "cookbox-12345.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:91153963084:android:579b3e4bdd777317307ce9",
+        "android_client_info": {
+          "package_name": "com.example.cookbox"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRl_z7GsSno6suIAKjlrZmclTCt2M2Pyw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:91153963084:android:4af535175dfc7d1e307ce9",
+        "android_client_info": {
+          "package_name": "com.example.nama_project"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRl_z7GsSno6suIAKjlrZmclTCt2M2Pyw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -177,3 +177,18 @@ CREATE TABLE processed_umkm_updates (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+
+-- Token/ID perangkat pengguna untuk pengiriman push notification (FCM).
+CREATE TABLE IF NOT EXISTS cookbox_app.devices (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  device_id VARCHAR(255) NOT NULL,
+  platform VARCHAR(20) NOT NULL DEFAULT 'android',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_devices_device_id (device_id),
+  KEY idx_devices_user_id (user_id),
+  CONSTRAINT fk_devices_user FOREIGN KEY (user_id) REFERENCES cookbox_app.users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
