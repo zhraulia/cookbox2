@@ -39,7 +39,7 @@ class MyApp extends StatelessWidget {
           textTheme: AppTextStyles.textTheme,
           useMaterial3: true,
         ),
-        initialRoute: AppRoutes.login,
+        initialRoute: AppRoutes.sessionCheck,
         onGenerateRoute: AppRoutes.onGenerateRoute,
         onUnknownRoute: AppRoutes.onUnknownRoute,
       ),
