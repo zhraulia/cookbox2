@@ -1,15 +1,22 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 
+import '../data/api_client.dart';
 import '../data/order_repository.dart';
+import '../data/order_service.dart';
 import '../models/order.dart';
 import '../models/review.dart';
 
 /// State management pesanan lintas-layar dengan pola ChangeNotifier Singleton.
 class OrderProvider extends ChangeNotifier {
+  // Sementara, dimatikan saat endpoint ulasan dan timer backend sudah jadi.
+  static const bool tampilkanPesananDummy = true;
+
   OrderProvider._internal() {
-    // Inisialisasi awal langsung dari repository agar data dummy selalu siap seketika.
-    _orders = List<Order>.from(OrderRepository.initialOrders);
+    // Inisialisasi awal dari repository bila mode dummy masih aktif.
+    _orders = tampilkanPesananDummy
+        ? List<Order>.from(OrderRepository.initialOrders)
+        : <Order>[];
   }
 
   static final OrderProvider _instance = OrderProvider._internal();
@@ -21,6 +28,10 @@ class OrderProvider extends ChangeNotifier {
   static OrderProvider get instance => _instance;
 
   final OrderRepository _repository = OrderRepository();
+  OrderService _orderService = OrderService();
+
+  /// Mengganti [OrderService] (berguna untuk menyuntikkan service palsu di tes).
+  set orderService(OrderService service) => _orderService = service;
 
   late List<Order> _orders;
   bool _isLoading = false;
@@ -30,7 +41,7 @@ class OrderProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  /// Memuat daftar pesanan dari repository jika belum ada data.
+  /// Memuat daftar pesanan dari API dan menggabungkannya dengan dummy bila aktif.
   Future<void> loadOrders({
     bool simulateError = false,
     bool forceReload = false,
@@ -43,14 +54,34 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final data = await _repository.fetchOrders(simulateError: simulateError);
-      _orders = List<Order>.from(data);
+      if (simulateError) {
+        throw Exception('Gagal memuat daftar pesanan.');
+      }
+      final serverOrders = await _orderService.fetchOrders();
+      if (tampilkanPesananDummy) {
+        final serverIds = serverOrders.map((o) => o.id).toSet();
+        final remainingDummies = OrderRepository.initialOrders
+            .where((o) => !serverIds.contains(o.id));
+        _orders = [...serverOrders, ...remainingDummies];
+      } else {
+        _orders = List<Order>.from(serverOrders);
+      }
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Menambahkan atau memperbarui pesanan dari server di posisi teratas
+  /// tanpa menjalankan timer simulasi lokal.
+  void addServerOrder(Order order) {
+    _orders.removeWhere((existing) => existing.id == order.id);
+    _orders.insert(0, order);
+    notifyListeners();
   }
 
   /// Menambahkan pesanan baru ke repository, state provider, dan memulai simulasi alur status.
