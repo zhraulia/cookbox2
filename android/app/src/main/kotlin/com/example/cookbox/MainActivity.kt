@@ -1,4 +1,4 @@
-package com.example.nama_project
+package com.example.cookbox
 
 import io.flutter.embedding.android.FlutterActivity
 
