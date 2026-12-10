@@ -34,7 +34,8 @@ class Validators {
     return null;
   }
 
-  /// Angka bulat yang harus berada di antara [min] dan [max] (aturan "Range").
+
+  /// Angka bulat yang harus berada di antara [min] dan [max].
   static String? numberInRange(
     String? value,
     int min,
@@ -52,8 +53,6 @@ class Validators {
     return null;
   }
 
-  /// Memastikan minimal satu pilihan dipilih (aturan "Required" untuk pilihan).
-  /// Memakai aturan yang sama: null = valid, teks = pesan error.
   static String? atLeastOne(
     Iterable<String> selected, {
     String message = 'Pilih minimal 1 pilihan',
@@ -62,7 +61,6 @@ class Validators {
     return null;
   }
 
-  /// Memvalidasi bahwa rating bintang sudah dipilih (nilai lebih dari 0).
   static String? rating(int? value) {
     if (value == null || value <= 0) {
       return 'Pilih rating bintang terlebih dahulu';
@@ -70,7 +68,6 @@ class Validators {
     return null;
   }
 
-  /// Memvalidasi panjang ulasan (minimal 10 karakter, maksimal 200 karakter).
   static String? reviewComment(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Ulasan wajib diisi';
@@ -83,4 +80,34 @@ class Validators {
     }
     return null;
   }
-}
+
+  /// Validasi nama pengguna.
+  static String? name(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Nama wajib diisi';
+    if (trimmed.length > 100) return 'Nama maksimal 100 karakter';
+    return null;
+  }
+
+  /// Validasi nomor HP setelah awalan +62.
+  static String? phoneNumber(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Nomor HP wajib diisi';
+    if (!RegExp(r'^\d+$').hasMatch(trimmed)) {
+      return 'Nomor HP hanya boleh berisi angka';
+    }
+    if (!trimmed.startsWith('8')) {
+      return 'Nomor HP harus diawali angka 8';
+    }
+    if (trimmed.length < 8) {
+      return 'Nomor HP minimal 8 digit';
+    }
+    if (trimmed.length > 20) {
+      return 'Nomor HP maksimal 20 digit';
+    }
+    return null;
+  }
+
+    }
+  
+
