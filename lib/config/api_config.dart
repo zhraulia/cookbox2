@@ -19,7 +19,6 @@ import 'package:flutter/foundation.dart';
 class ApiConfig {
   ApiConfig._();
 
-<<<<<<< Updated upstream
   static const String _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _envPlatformBaseUrl = String.fromEnvironment(
     'PLATFORM_BASE_URL',
@@ -52,9 +51,4 @@ class ApiConfig {
         : (kIsWeb ? webDefault : deviceDefault);
     return raw.replaceAll(RegExp(r'/+$'), '');
   }
-=======
-  /// Base URL berbeda untuk web (Chrome) dan emulator Android.
-  static String get baseUrl =>
-      kIsWeb ? 'http://localhost:8080' : 'http://10.0.2.2:8080';
->>>>>>> Stashed changes
 }
