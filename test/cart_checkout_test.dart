@@ -2,11 +2,58 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:nama_project/data/order_service.dart';
+import 'package:nama_project/models/cart_item.dart';
 import 'package:nama_project/models/item.dart';
+import 'package:nama_project/models/order.dart';
 import 'package:nama_project/providers/cart_provider.dart';
 import 'package:nama_project/providers/order_provider.dart';
 import 'package:nama_project/routes/app_routes.dart';
 import 'package:nama_project/screens/cart_checkout_screen.dart';
+
+/// OrderService palsu agar pengujian checkout berjalan tanpa jaringan.
+class FakeOrderService extends OrderService {
+  @override
+  Future<Order> createOrder({
+    required List<CartItem> items,
+    required String deliveryMethodLabel,
+    required String paymentMethodLabel,
+    String? address,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final subtotal = items.fold<int>(0, (sum, item) => sum + item.subtotal);
+    final deliveryFee = deliveryMethodLabel == 'Diantar ke Alamat' ? 5000 : 0;
+    return Order(
+      id: 'CKB-99001',
+      items: items,
+      deliveryMethod: deliveryMethodLabel,
+      deliveryAddress: address ?? 'Ambil di UMKM',
+      paymentMethod: paymentMethodLabel,
+      paymentStatus: 'unpaid',
+      subtotal: subtotal,
+      deliveryFee: deliveryFee,
+      total: subtotal + deliveryFee,
+      deliveryLatitude: latitude,
+      deliveryLongitude: longitude,
+    );
+  }
+
+  @override
+  Future<Order> payOrder(String kode) async {
+    return Order(
+      id: kode,
+      items: const [CartItem(item: _testItem, quantity: 1)],
+      deliveryMethod: 'Ambil ke UMKM',
+      deliveryAddress: 'Ambil di UMKM',
+      paymentMethod: 'QRIS/Saldo Digital',
+      paymentStatus: 'paid',
+      subtotal: 18000,
+      deliveryFee: 0,
+      total: 18000,
+    );
+  }
+}
 
 // Menguji state keranjang dan alur konfirmasi tanpa backend.
 const _testItem = Item(
@@ -44,7 +91,10 @@ Future<void> _checkoutPickupWithQris(
         ChangeNotifierProvider<OrderProvider>.value(value: OrderProvider()),
       ],
       child: MaterialApp(
-        home: CartCheckoutScreen(merchantName: merchantName),
+        home: CartCheckoutScreen(
+          merchantName: merchantName,
+          orderService: FakeOrderService(),
+        ),
         onGenerateRoute: AppRoutes.onGenerateRoute,
         onUnknownRoute: AppRoutes.onUnknownRoute,
       ),
@@ -63,12 +113,6 @@ Future<void> _checkoutPickupWithQris(
   await tester.tap(find.text('QRIS/Saldo Digital'));
   await tester.pump();
   await tester.tap(find.text('Konfirmasi Pesanan (Rp 18.000)'));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 600));
-  // Selesaikan timer simulasi OrderProvider (10 detik + 15 detik) agar
-  // tidak ada timer fake yang tertinggal saat test berakhir.
-  await tester.pump(const Duration(seconds: 10));
-  await tester.pump(const Duration(seconds: 15));
   await tester.pumpAndSettle();
 }
 

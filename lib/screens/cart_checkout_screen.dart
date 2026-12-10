@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/api_client.dart';
+import '../data/order_service.dart';
 import '../models/cart_item.dart';
 import '../models/delivery_location.dart';
 import '../models/order.dart';
@@ -18,9 +20,16 @@ const String _pickupOption = 'Ambil ke UMKM';
 const int _deliveryFee = 5000;
 
 class CartCheckoutScreen extends StatefulWidget {
-  const CartCheckoutScreen({super.key, required this.merchantName});
+  const CartCheckoutScreen({
+    super.key,
+    required this.merchantName,
+    this.orderService,
+  });
 
   final String merchantName;
+
+  /// Opsional untuk pengujian agar [OrderService] dapat diganti dengan service palsu.
+  final OrderService? orderService;
 
   @override
   State<CartCheckoutScreen> createState() => _CartCheckoutScreenState();
@@ -91,40 +100,56 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
     setState(() => _isSubmitting = true);
 
     final items = cartProvider.itemsFor(widget.merchantName);
-    final subtotal = cartProvider.subtotalFor(widget.merchantName);
-    final deliveryFee = _deliveryMethod == _deliveryOption ? _deliveryFee : 0;
-    final total = subtotal + deliveryFee;
+    final service = widget.orderService ?? OrderService();
 
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      if (!mounted) return;
-
-      // Membuat pesanan dengan data lokasi dari _deliveryLocation
-      final order = Order(
+      // Buat pesanan lewat API (harga, ongkir, dan total dihitung di server).
+      var order = await service.createOrder(
         items: items,
-        deliveryMethod: _deliveryMethod,
-        deliveryAddress: _deliveryMethod == _deliveryOption
+        deliveryMethodLabel: _deliveryMethod,
+        paymentMethodLabel: paymentMethod,
+        address: _deliveryMethod == _deliveryOption
             ? _deliveryLocation!.address
-            : 'Ambil di UMKM',
-        paymentMethod: paymentMethod,
-        subtotal: subtotal,
-        deliveryFee: deliveryFee,
-        total: total,
-        deliveryLatitude: _deliveryMethod == _deliveryOption
+            : null,
+        latitude: _deliveryMethod == _deliveryOption
             ? _deliveryLocation!.latitude
             : null,
-        deliveryLongitude: _deliveryMethod == _deliveryOption
+        longitude: _deliveryMethod == _deliveryOption
             ? _deliveryLocation!.longitude
             : null,
       );
 
-      // Simpan pesanan yang berhasil dibuat ke OrderProvider agar muncul di Pesanan Saya.
-      context.read<OrderProvider>().addOrder(order);
+      // Untuk QRIS dan Virtual Account, konfirmasi pembayaran setelah pesanan dibuat.
+      if (paymentMethod != 'Tunai Saat Terima/COD') {
+        try {
+          order = await service.payOrder(order.id);
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Pesanan dibuat, tetapi pembayaran belum terkonfirmasi.',
+                ),
+              ),
+            );
+          }
+        }
+      }
+
+      if (!mounted) return;
+
+      // Simpan pesanan dari server ke OrderProvider tanpa timer simulasi lokal.
+      context.read<OrderProvider>().addServerOrder(order);
       context.read<CartProvider>().clearMerchant(widget.merchantName);
       Navigator.pushReplacementNamed(
         context,
         AppRoutes.orderConfirmation,
         arguments: order,
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
       );
     } catch (error) {
       if (!mounted) return;

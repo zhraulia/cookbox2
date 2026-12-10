@@ -29,7 +29,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
   @override
   void initState() {
     super.initState();
-    _loadOrders();
+    _loadOrders(force: true);
   }
 
   /// Memuat daftar pesanan dari OrderProvider / Repository jika belum ada di memori.
