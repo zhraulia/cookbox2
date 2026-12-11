@@ -223,6 +223,7 @@ List<SingleChildWidget> buildAppProviders({
         fcmService: context.read<FcmService>(),
         authRepository: context.read<AuthRepository>(),
         notificationViewModel: context.read<NotificationViewModel>(),
+        umkmRepository: context.read<UmkmRepository>(),
         navigatorKey: navigatorKey,
         messengerKey: messengerKey,
       ),

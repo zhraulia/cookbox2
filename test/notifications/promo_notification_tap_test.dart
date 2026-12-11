@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'package:nama_project/config/dependencies.dart';
+import 'package:nama_project/data/repositories/auth_repository.dart';
+import 'package:nama_project/domain/models/auth_user.dart';
+import 'package:nama_project/routing/app_routes.dart';
+import 'package:nama_project/ui/auth/view_models/login_viewmodel.dart';
+import 'package:nama_project/ui/core/notification_coordinator.dart';
+import 'package:nama_project/ui/umkm/widgets/umkm_detail_screen.dart';
+import 'package:nama_project/ui/umkm/widgets/umkm_list_screen.dart';
+
+import '../../testing/fakes/fake_services.dart';
+
+Future<BuildContext> _pumpTestApp(
+  WidgetTester tester,
+  GlobalKey<NavigatorState> navigatorKey,
+) async {
+  final authRepo = AuthRepository(
+    authApiService: FakeAuthApiService(),
+    tokenStorage: FakeTokenStorage(),
+    deviceApiService: FakeDeviceApiService(),
+  );
+  final loginVm = LoginViewModel(authRepository: authRepo)
+    ..setUser(
+      const AuthUser(
+        id: '3',
+        name: 'Pengguna Uji',
+        phoneNumber: '+628123450001',
+      ),
+    );
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: buildAppProviders(
+        authRepository: authRepo,
+        loginViewModel: loginVm,
+        notificationApiService: FakeNotificationApiService(),
+        fcmService: const FakeFcmService(),
+        navigatorKey: navigatorKey,
+      ),
+      child: Builder(
+        builder: (context) => MaterialApp(
+          navigatorKey: navigatorKey,
+          home: const Scaffold(body: Text('Beranda')),
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          onUnknownRoute: AppRoutes.onUnknownRoute,
+        ),
+      ),
+    ),
+  );
+
+  return tester.element(find.text('Beranda'));
+}
+
+void main() {
+  testWidgets(
+    'NotificationCoordinator.handleNotificationTap promo membuka UmkmDetailScreen',
+    (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final ctx = await _pumpTestApp(tester, navigatorKey);
+
+      ctx.read<NotificationCoordinator>().handleNotificationTap(const {
+        'type': 'promo',
+        'relatedId': 'umkm-1',
+        'notificationId': '21',
+      });
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(find.byType(UmkmDetailScreen), findsOneWidget);
+      expect(find.text('Dapur Bu Tini'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'NotificationCoordinator.handleNotificationTap umkm_update mendukung key umkmId',
+    (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final ctx = await _pumpTestApp(tester, navigatorKey);
+
+      ctx.read<NotificationCoordinator>().handleNotificationTap(const {
+        'type': 'umkm_update',
+        'umkmId': 'umkm-2',
+      });
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(find.byType(UmkmDetailScreen), findsOneWidget);
+      expect(find.text('Pasar Segar Bu Sari'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'NotificationCoordinator.handleNotificationTap promo dengan id tidak dikenal membuka UmkmListScreen',
+    (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final ctx = await _pumpTestApp(tester, navigatorKey);
+
+      ctx.read<NotificationCoordinator>().handleNotificationTap(const {
+        'type': 'promo',
+        'relatedId': 'tidak-ada',
+      });
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(find.byType(UmkmListScreen), findsOneWidget);
+    },
+  );
+}

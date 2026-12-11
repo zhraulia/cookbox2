@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/umkm_repository.dart';
 import '../../data/services/fcm_service.dart';
 import '../../routing/app_routes.dart';
 import '../auth/view_models/login_viewmodel.dart';
@@ -17,6 +18,7 @@ class NotificationCoordinator {
     required this._fcmService,
     required this._authRepository,
     required this._notificationViewModel,
+    this._umkmRepository,
     GlobalKey<NavigatorState>? navigatorKey,
     GlobalKey<ScaffoldMessengerState>? messengerKey,
   }) : navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>(),
@@ -25,6 +27,7 @@ class NotificationCoordinator {
   final FcmService _fcmService;
   final AuthRepository _authRepository;
   final NotificationViewModel _notificationViewModel;
+  final UmkmRepository? _umkmRepository;
 
   /// Key navigator global untuk navigasi dari tap notifikasi FCM.
   final GlobalKey<NavigatorState> navigatorKey;
@@ -96,7 +99,7 @@ class NotificationCoordinator {
     }
 
     final type = data['type']?.toString() ?? '';
-    final relatedId = data['relatedId']?.toString() ?? '';
+    final relatedId = (data['relatedId'] ?? data['umkmId'])?.toString() ?? '';
     final notificationId = data['notificationId']?.toString() ?? '';
 
     if (type.isEmpty) {
@@ -104,7 +107,13 @@ class NotificationCoordinator {
       return;
     }
 
-    const routableTypes = {'order_confirmed', 'payment', 'order_status'};
+    const routableTypes = {
+      'order_confirmed',
+      'payment',
+      'order_status',
+      'promo',
+      'umkm_update',
+    };
     if (!routableTypes.contains(type)) {
       _navigateForType(type, relatedId, notificationId);
       return;
@@ -173,6 +182,28 @@ class NotificationCoordinator {
             '(type=$type, notificationId=$notificationId).',
           );
           navigatorKey.currentState?.pushNamed(AppRoutes.orders);
+        }
+        break;
+      case 'promo':
+      case 'umkm_update':
+        final umkm = relatedId.isNotEmpty
+            ? _umkmRepository?.findById(relatedId)
+            : null;
+        if (umkm != null) {
+          debugPrint(
+            '[FCM] Membuka detail UMKM ${umkm.id} '
+            '(type=$type, notificationId=$notificationId).',
+          );
+          navigatorKey.currentState?.pushNamed(
+            AppRoutes.umkmDetail,
+            arguments: umkm,
+          );
+        } else {
+          debugPrint(
+            '[FCM] UMKM tidak ditemukan atau relatedId kosong ($relatedId), '
+            'membuka daftar UMKM (type=$type, notificationId=$notificationId).',
+          );
+          navigatorKey.currentState?.pushNamed(AppRoutes.umkmList);
         }
         break;
       default:
