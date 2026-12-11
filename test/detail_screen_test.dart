@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:nama_project/models/item.dart';
-import 'package:nama_project/providers/favorites_provider.dart';
-import 'package:nama_project/routes/app_routes.dart';
-import 'package:nama_project/screens/detail_menu_screen.dart';
-import 'package:nama_project/screens/home_screen.dart';
+
+import 'package:nama_project/config/dependencies.dart';
+import 'package:nama_project/data/repositories/item_repository.dart';
+import 'package:nama_project/domain/models/item.dart';
+import 'package:nama_project/routing/app_routes.dart';
+import 'package:nama_project/ui/catalog/view_models/home_viewmodel.dart';
+import 'package:nama_project/ui/catalog/widgets/detail_menu_screen.dart';
+import 'package:nama_project/ui/catalog/widgets/home_screen.dart';
+
+import '../testing/fakes/fake_services.dart';
 
 void main() {
   const item = Item(
@@ -25,8 +30,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => FavoritesProvider(),
+      MultiProvider(
+        providers: buildAppProviders(
+          notificationApiService: FakeNotificationApiService(),
+          fcmService: const FakeFcmService(),
+        ),
         child: const MaterialApp(home: DetailMenuScreen(item: item)),
       ),
     );
@@ -55,9 +63,19 @@ void main() {
   testWidgets('menu dari katalog membuka detail menu yang dipilih', (
     tester,
   ) async {
+    final itemRepository = ItemRepository();
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => FavoritesProvider(),
+      MultiProvider(
+        providers: [
+          ...buildAppProviders(
+            itemRepository: itemRepository,
+            notificationApiService: FakeNotificationApiService(),
+            fcmService: const FakeFcmService(),
+          ),
+          ChangeNotifierProvider<HomeViewModel>(
+            create: (_) => HomeViewModel(itemRepository: itemRepository),
+          ),
+        ],
         child: MaterialApp(
           home: const HomeScreen(),
           onGenerateRoute: AppRoutes.onGenerateRoute,
@@ -65,6 +83,7 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
 
@@ -87,7 +106,6 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('detail-back')));
     await tester.pumpAndSettle();
-    // Judul yang sama muncul di grid katalog dan bagian menu populer Home.
     expect(find.text('Ayam Geprek Sambal Korek'), findsNWidgets(2));
   });
 }

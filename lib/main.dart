@@ -5,24 +5,18 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'config/dependencies.dart';
+import 'data/services/fcm_service.dart';
 import 'firebase_options.dart';
-import 'providers/cart_provider.dart';
-import 'providers/favorites_provider.dart';
-import 'providers/login_provider.dart';
-import 'providers/order_provider.dart';
-import 'routes/app_routes.dart';
-import 'services/push_notification_service.dart';
-import 'theme/app_colors.dart';
-import 'theme/app_text_styles.dart';
+import 'routing/app_routes.dart';
+import 'ui/core/notification_coordinator.dart';
+import 'ui/core/themes/app_colors.dart';
+import 'ui/core/themes/app_text_styles.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-  // Jalankan init FCM tanpa menahan render frame pertama.
-  unawaited(PushNotificationService.init());
   runApp(const MyApp());
 }
 
@@ -32,33 +26,51 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => LoginProvider()),
-        ChangeNotifierProvider(create: (_) => FavoritesProvider()),
-        // Provider keranjang untuk state lintas-screen.
-        ChangeNotifierProvider(create: (_) => CartProvider()),
-        // Provider pesanan untuk state status pesanan dan ulasan.
-        ChangeNotifierProvider.value(value: OrderProvider.instance),
+      providers: buildAppProviders(),
+      child: const _CookBoxApp(),
+    );
+  }
+}
+
+class _CookBoxApp extends StatefulWidget {
+  const _CookBoxApp();
+
+  @override
+  State<_CookBoxApp> createState() => _CookBoxAppState();
+}
+
+class _CookBoxAppState extends State<_CookBoxApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Jalankan inisialisasi koordinator FCM tanpa menahan render frame pertama.
+    unawaited(context.read<NotificationCoordinator>().init());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final coordinator = context.read<NotificationCoordinator>();
+
+    return MaterialApp(
+      navigatorKey: coordinator.navigatorKey,
+      scaffoldMessengerKey: coordinator.messengerKey,
+      navigatorObservers: [
+        NotificationNavigatorObserver(coordinator: coordinator),
       ],
-      child: MaterialApp(
-        navigatorKey: appNavigatorKey,
-        scaffoldMessengerKey: appMessengerKey,
-        navigatorObservers: [NotificationNavigatorObserver()],
-        debugShowCheckedModeBanner: false,
-        title: 'CookBox',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: AppColors.primary,
-            brightness: Brightness.light,
-          ),
-          scaffoldBackgroundColor: AppColors.background,
-          textTheme: AppTextStyles.textTheme,
-          useMaterial3: true,
+      debugShowCheckedModeBanner: false,
+      title: 'CookBox',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.light,
         ),
-        initialRoute: AppRoutes.sessionCheck,
-        onGenerateRoute: AppRoutes.onGenerateRoute,
-        onUnknownRoute: AppRoutes.onUnknownRoute,
+        scaffoldBackgroundColor: AppColors.background,
+        textTheme: AppTextStyles.textTheme,
+        useMaterial3: true,
       ),
+      initialRoute: AppRoutes.sessionCheck,
+      onGenerateRoute: AppRoutes.onGenerateRoute,
+      onUnknownRoute: AppRoutes.onUnknownRoute,
     );
   }
 }

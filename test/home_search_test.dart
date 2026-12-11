@@ -1,19 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:nama_project/providers/favorites_provider.dart';
-import 'package:nama_project/screens/home_screen.dart';
+
+import 'package:nama_project/config/dependencies.dart';
+import 'package:nama_project/data/repositories/item_repository.dart';
+import 'package:nama_project/ui/catalog/view_models/home_viewmodel.dart';
+import 'package:nama_project/ui/catalog/widgets/home_screen.dart';
+
+import '../testing/fakes/fake_services.dart';
 
 void main() {
   testWidgets('search and category filters combine and can be cleared', (
     WidgetTester tester,
   ) async {
+    final itemRepository = ItemRepository();
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => FavoritesProvider(),
+      MultiProvider(
+        providers: [
+          ...buildAppProviders(
+            itemRepository: itemRepository,
+            notificationApiService: FakeNotificationApiService(),
+            fcmService: const FakeFcmService(),
+          ),
+          ChangeNotifierProvider<HomeViewModel>(
+            create: (_) => HomeViewModel(itemRepository: itemRepository),
+          ),
+        ],
         child: const MaterialApp(home: HomeScreen()),
       ),
     );
+    await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
 
