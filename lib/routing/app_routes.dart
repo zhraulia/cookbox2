@@ -142,6 +142,23 @@ class AppRoutes {
             settings: settings,
           );
         }
+        if (args is String && args.trim().isNotEmpty) {
+          return MaterialPageRoute<void>(
+            builder: (context) => RemoteDetailMenuScreen(
+              menuId: args,
+              itemRepository: context.read<ItemRepository>(),
+            ),
+            settings: settings,
+          );
+        }
+        if (args is String) {
+          return MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(
+              body: EmptyView(message: 'Data tidak ditemukan.'),
+            ),
+            settings: settings,
+          );
+        }
         return null;
 
       case cart:

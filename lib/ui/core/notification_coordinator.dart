@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/item_repository.dart';
 import '../../data/repositories/umkm_repository.dart';
 import '../../data/services/fcm_service.dart';
 import '../../routing/app_routes.dart';
@@ -19,6 +20,7 @@ class NotificationCoordinator {
     required this._authRepository,
     required this._notificationViewModel,
     this._umkmRepository,
+    this._itemRepository,
     GlobalKey<NavigatorState>? navigatorKey,
     GlobalKey<ScaffoldMessengerState>? messengerKey,
   }) : navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>(),
@@ -28,6 +30,7 @@ class NotificationCoordinator {
   final AuthRepository _authRepository;
   final NotificationViewModel _notificationViewModel;
   final UmkmRepository? _umkmRepository;
+  final ItemRepository? _itemRepository;
 
   /// Key navigator global untuk navigasi dari tap notifikasi FCM.
   final GlobalKey<NavigatorState> navigatorKey;
@@ -119,6 +122,11 @@ class NotificationCoordinator {
       return;
     }
 
+    if (type == 'promo' && relatedId.trim().isEmpty) {
+      _navigateForType(type, relatedId, notificationId);
+      return;
+    }
+
     if (_isLoggedIn()) {
       _navigateForType(type, relatedId, notificationId);
     } else {
@@ -185,6 +193,21 @@ class NotificationCoordinator {
         }
         break;
       case 'promo':
+        if (relatedId.isEmpty) {
+          messengerKey.currentState?.showSnackBar(
+            const SnackBar(content: Text('Data tidak ditemukan.')),
+          );
+          break;
+        }
+        final item = _itemRepository?.getCachedItems().where(
+          (candidate) => candidate.id == relatedId,
+        );
+        final cachedItem = item?.isNotEmpty == true ? item!.first : null;
+        navigatorKey.currentState?.pushNamed(
+          AppRoutes.detailMenu,
+          arguments: cachedItem ?? relatedId,
+        );
+        break;
       case 'umkm_update':
         final umkm = relatedId.isNotEmpty
             ? _umkmRepository?.findById(relatedId)

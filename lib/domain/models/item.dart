@@ -30,5 +30,28 @@ class Item {
   final String? cookingDuration;
   final List<String> recipeSteps;
 
+  factory Item.fromJson(Map<String, dynamic> json) {
+    List<String> readStringList(String key) {
+      final raw = json[key];
+      if (raw is! List) return const [];
+      return raw.whereType<String>().toList(growable: false);
+    }
+
+    return Item(
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      subtitle: json['subtitle']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      merchantName: json['merchantName']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString(),
+      price: (json['price'] as num?)?.toInt(),
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      ingredients: readStringList('ingredients'),
+      cookingDuration: json['cookingDuration']?.toString(),
+      recipeSteps: readStringList('recipeSteps'),
+    );
+  }
+
   String get priceLabel => AppFormatters.rupiah(price);
 }

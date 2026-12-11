@@ -7,15 +7,16 @@ import 'package:nama_project/data/repositories/auth_repository.dart';
 import 'package:nama_project/domain/models/auth_user.dart';
 import 'package:nama_project/routing/app_routes.dart';
 import 'package:nama_project/ui/auth/view_models/login_viewmodel.dart';
+import 'package:nama_project/ui/catalog/widgets/detail_menu_screen.dart';
 import 'package:nama_project/ui/core/notification_coordinator.dart';
 import 'package:nama_project/ui/umkm/widgets/umkm_detail_screen.dart';
-import 'package:nama_project/ui/umkm/widgets/umkm_list_screen.dart';
 
 import '../../testing/fakes/fake_services.dart';
 
 Future<BuildContext> _pumpTestApp(
   WidgetTester tester,
   GlobalKey<NavigatorState> navigatorKey,
+  GlobalKey<ScaffoldMessengerState> messengerKey,
 ) async {
   final authRepo = AuthRepository(
     authApiService: FakeAuthApiService(),
@@ -39,10 +40,12 @@ Future<BuildContext> _pumpTestApp(
         notificationApiService: FakeNotificationApiService(),
         fcmService: const FakeFcmService(),
         navigatorKey: navigatorKey,
+        messengerKey: messengerKey,
       ),
       child: Builder(
         builder: (context) => MaterialApp(
           navigatorKey: navigatorKey,
+          scaffoldMessengerKey: messengerKey,
           home: const Scaffold(body: Text('Beranda')),
           onGenerateRoute: AppRoutes.onGenerateRoute,
           onUnknownRoute: AppRoutes.onUnknownRoute,
@@ -56,21 +59,21 @@ Future<BuildContext> _pumpTestApp(
 
 void main() {
   testWidgets(
-    'NotificationCoordinator.handleNotificationTap promo membuka UmkmDetailScreen',
+    'NotificationCoordinator.handleNotificationTap promo membuka DetailMenuScreen',
     (tester) async {
       final navigatorKey = GlobalKey<NavigatorState>();
-      final ctx = await _pumpTestApp(tester, navigatorKey);
+      final messengerKey = GlobalKey<ScaffoldMessengerState>();
+      final ctx = await _pumpTestApp(tester, navigatorKey, messengerKey);
 
       ctx.read<NotificationCoordinator>().handleNotificationTap(const {
         'type': 'promo',
-        'relatedId': 'umkm-1',
+        'relatedId': '1',
         'notificationId': '21',
       });
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
 
-      expect(find.byType(UmkmDetailScreen), findsOneWidget);
-      expect(find.text('Dapur Bu Tini'), findsOneWidget);
+      expect(find.byType(DetailMenuScreen), findsOneWidget);
+      expect(find.text('Ayam Geprek Sambal Korek'), findsOneWidget);
     },
   );
 
@@ -78,7 +81,8 @@ void main() {
     'NotificationCoordinator.handleNotificationTap umkm_update mendukung key umkmId',
     (tester) async {
       final navigatorKey = GlobalKey<NavigatorState>();
-      final ctx = await _pumpTestApp(tester, navigatorKey);
+      final messengerKey = GlobalKey<ScaffoldMessengerState>();
+      final ctx = await _pumpTestApp(tester, navigatorKey, messengerKey);
 
       ctx.read<NotificationCoordinator>().handleNotificationTap(const {
         'type': 'umkm_update',
@@ -93,10 +97,11 @@ void main() {
   );
 
   testWidgets(
-    'NotificationCoordinator.handleNotificationTap promo dengan id tidak dikenal membuka UmkmListScreen',
+    'NotificationCoordinator.handleNotificationTap promo dengan id tidak dikenal menampilkan data tidak ditemukan',
     (tester) async {
       final navigatorKey = GlobalKey<NavigatorState>();
-      final ctx = await _pumpTestApp(tester, navigatorKey);
+      final messengerKey = GlobalKey<ScaffoldMessengerState>();
+      final ctx = await _pumpTestApp(tester, navigatorKey, messengerKey);
 
       ctx.read<NotificationCoordinator>().handleNotificationTap(const {
         'type': 'promo',
@@ -105,7 +110,24 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 2));
 
-      expect(find.byType(UmkmListScreen), findsOneWidget);
+      expect(find.text('Data tidak ditemukan.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'NotificationCoordinator.handleNotificationTap promo dengan relatedId kosong tidak crash',
+    (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final messengerKey = GlobalKey<ScaffoldMessengerState>();
+      final ctx = await _pumpTestApp(tester, navigatorKey, messengerKey);
+
+      ctx.read<NotificationCoordinator>().handleNotificationTap(const {
+        'type': 'promo',
+        'relatedId': '',
+      });
+      await tester.pump();
+
+      expect(find.text('Data tidak ditemukan.'), findsOneWidget);
     },
   );
 }

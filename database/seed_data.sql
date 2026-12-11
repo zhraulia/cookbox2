@@ -65,13 +65,14 @@ INSERT INTO menu_recipe_steps (id, menu_id, step_no, instruction) VALUES
 
 -- 5. umkm_updates (Sumber: lib/data/promo_repository.dart -> PromoRepository._promos)
 -- Catatan: kolom body tidak ada di model UmkmPromo, diisi teks pengisi sementara.
--- menu_id dan category_id NULL karena model Dart belum punya padanannya.
+-- menu_id dan category_id dihubungkan ke menu/kategori yang relevan agar
+-- pencocokan promo dengan kategori favorit dapat diuji.
 INSERT INTO umkm_updates (id, umkm_id, promo_type, discount_percent, title, body, menu_id, category_id, created_at) VALUES
-(1, 1, 'Diskon', 25, 'Diskon paket masak 25%', 'Dapur Bu Tini sedang memberi diskon paket masak 25%.', NULL, NULL, '2026-11-09 08:00:00'),
-(2, 1, 'Produk Baru', NULL, 'Paket bumbu rendang kini tersedia', 'Dapur Bu Tini punya produk baru: paket bumbu rendang.', NULL, NULL, '2026-11-08 15:00:00'),
-(3, 2, 'Diskon', 15, 'Diskon sayur segar 15%', 'Pasar Segar Bu Sari sedang memberi diskon sayur segar 15%.', NULL, NULL, '2026-11-07 10:00:00'),
-(4, 3, 'Paket Hemat', NULL, 'Paket lauk 3 hari lebih hemat', 'Kantin Mbak Sari menawarkan paket lauk 3 hari yang lebih hemat.', NULL, NULL, '2026-11-09 12:00:00'),
-(5, 4, 'Paket Hemat', NULL, 'Paket anak kos mingguan', 'Dapur Hemat Kampus menawarkan paket anak kos mingguan.', NULL, NULL, '2026-11-06 09:00:00');
+(1, 1, 'Diskon', 25, 'Diskon paket masak 25%', 'Dapur Bu Tini sedang memberi diskon paket masak 25%.', 1, 1, '2026-11-09 08:00:00'),
+(2, 1, 'Produk Baru', NULL, 'Paket bumbu rendang kini tersedia', 'Dapur Bu Tini punya produk baru: paket bumbu rendang.', 1, 1, '2026-11-08 15:00:00'),
+(3, 2, 'Diskon', 15, 'Diskon sayur segar 15%', 'Pasar Segar Bu Sari sedang memberi diskon sayur segar 15%.', 2, 2, '2026-11-07 10:00:00'),
+(4, 3, 'Paket Hemat', NULL, 'Paket lauk 3 hari lebih hemat', 'Kantin Mbak Sari menawarkan paket lauk 3 hari yang lebih hemat.', 3, 3, '2026-11-09 12:00:00'),
+(5, 4, 'Paket Hemat', NULL, 'Paket anak kos mingguan', 'Dapur Hemat Kampus menawarkan paket anak kos mingguan.', 4, 4, '2026-11-06 09:00:00');
 
 
 SET FOREIGN_KEY_CHECKS = 1;

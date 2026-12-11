@@ -76,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    for (final category in HomeViewModel.filterCategories)
+                    for (final category in viewModel.filterCategories)
                       FilterChip(
                         label: Text(category),
                         selected: draftSelection.contains(category),
