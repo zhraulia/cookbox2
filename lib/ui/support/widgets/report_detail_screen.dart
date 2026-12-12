@@ -5,6 +5,7 @@ import '../../../data/services/api_client.dart';
 import '../../../domain/models/support_report.dart';
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 
 /// Layar detail laporan pengaduan yang dimuat berdasarkan kode laporan.
@@ -66,11 +67,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Detail Laporan'),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.ink,
-      ),
+      appBar: const AppTopHeader(title: 'Detail Laporan', showBackButton: true),
       body: _buildBody(),
     );
   }

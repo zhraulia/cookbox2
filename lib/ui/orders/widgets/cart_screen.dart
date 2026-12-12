@@ -7,13 +7,28 @@ import '../../../utils/error_message.dart';
 import '../../../utils/formatters.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/cart_viewmodel.dart';
 import 'cart_checkout_screen.dart';
 
 /// Layar keranjang belanja yang mengelompokkan item per UMKM mitra.
-class CartScreen extends StatelessWidget {
+class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CartViewModel>().loadCart();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,12 +38,9 @@ class CartScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text(
-          'Keranjang Belanja',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+      appBar: const AppTopHeader(
+        title: 'Keranjang Belanja',
+        showBackButton: true,
       ),
       body: isCartEmpty
           ? const EmptyView(
@@ -56,13 +68,15 @@ class CartScreen extends StatelessWidget {
                     ),
                     onDecrease: (itemId) => _runCartAction(
                       context,
-                      () =>
-                          context.read<CartViewModel>().decreaseQuantity(itemId),
+                      () => context.read<CartViewModel>().decreaseQuantity(
+                        itemId,
+                      ),
                     ),
                     onIncrease: (itemId) => _runCartAction(
                       context,
-                      () =>
-                          context.read<CartViewModel>().increaseQuantity(itemId),
+                      () => context.read<CartViewModel>().increaseQuantity(
+                        itemId,
+                      ),
                     ),
                   ),
               ],
@@ -79,9 +93,8 @@ Future<void> _runCartAction(
     await action();
   } on Exception catch (error) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(errorMessageOf(error))),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(errorMessageOf(error))));
   }
 }
 
@@ -131,9 +144,8 @@ class _MerchantCartGroup extends StatelessWidget {
                 ),
                 Text(
                   '${items.length} Menu',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.muted),
                 ),
               ],
             ),
@@ -154,9 +166,8 @@ class _MerchantCartGroup extends StatelessWidget {
                   children: [
                     Text(
                       'Subtotal',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.muted),
                     ),
                     const SizedBox(height: 2),
                     Text(

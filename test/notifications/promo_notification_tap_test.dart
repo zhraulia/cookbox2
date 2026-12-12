@@ -24,17 +24,17 @@ Future<BuildContext> _pumpTestApp(
     tokenStorage: FakeTokenStorage(),
     deviceApiService: FakeDeviceApiService(),
   );
-  final loginVm = LoginViewModel(
-    authRepository: authRepo,
-    cartRepository: CartRepository(),
-  )
-    ..setUser(
-      const AuthUser(
-        id: '3',
-        name: 'Pengguna Uji',
-        phoneNumber: '+628123450001',
-      ),
-    );
+  final loginVm =
+      LoginViewModel(
+        authRepository: authRepo,
+        cartRepository: CartRepository(apiService: FakeCartApiService()),
+      )..setUser(
+        const AuthUser(
+          id: '3',
+          name: 'Pengguna Uji',
+          phoneNumber: '+628123450001',
+        ),
+      );
 
   await tester.pumpWidget(
     MultiProvider(

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../data/repositories/item_repository.dart';
 import '../../../domain/models/item.dart';
 import '../../core/themes/app_colors.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../../orders/view_models/cart_viewmodel.dart';
 import '../view_models/favorites_viewmodel.dart';
@@ -81,31 +82,19 @@ class DetailMenuScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text(
-          'Detail Menu',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        leading: IconButton(
-          key: const ValueKey('detail-back'),
-          tooltip: 'Kembali',
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        actions: [
-          IconButton(
-            key: const ValueKey('detail-favorite'),
-            tooltip: isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit',
-            onPressed: () => favorites.toggle(item.id),
-            icon: Icon(
-              isFavorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              color: isFavorite ? AppColors.accent : null,
-            ),
+      appBar: AppTopHeader(
+        title: 'Detail Menu',
+        showBackButton: true,
+        backButtonKey: const ValueKey('detail-back'),
+        favoriteAction: IconButton(
+          key: const ValueKey('detail-favorite'),
+          tooltip: isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit',
+          onPressed: () => favorites.toggle(item.id),
+          icon: Icon(
+            isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: isFavorite ? AppColors.accent : null,
           ),
-        ],
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),

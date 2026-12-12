@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show Timer, unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,8 +12,7 @@ import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
 import '../../core/widgets/app_bottom_navigation.dart';
-import '../../core/widgets/cookbox_logo.dart';
-import '../../core/widgets/notification_bell_button.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../../notifications/view_models/notification_viewmodel.dart';
 import '../view_models/cart_viewmodel.dart';
@@ -29,6 +28,8 @@ class OrderStatusScreen extends StatefulWidget {
 }
 
 class _OrderStatusScreenState extends State<OrderStatusScreen> {
+  Timer? _ordersRefreshTimer;
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +38,18 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
       context.read<OrderStatusViewModel>().loadOrders(forceReload: true);
       unawaited(context.read<NotificationViewModel>().refreshUnreadCount());
     });
+    _ordersRefreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!mounted) return;
+      unawaited(
+        context.read<OrderStatusViewModel>().refreshOrdersFromNotification(),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _ordersRefreshTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _refreshOrders() async {
@@ -424,40 +437,8 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
           length: 4,
           child: Scaffold(
             backgroundColor: AppColors.background,
-            appBar: AppBar(
-              backgroundColor: AppColors.surface,
-              elevation: 0,
-              automaticallyImplyLeading: false,
-              titleSpacing: AppSpacing.page,
-              title: Row(
-                children: [
-                  const CookBoxLogo(compact: true),
-                  const Spacer(),
-                  const Text(
-                    'Pesanan',
-                    style: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Spacer(),
-                  const NotificationBellButton(),
-                  const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
-                    child: const CircleAvatar(
-                      radius: 14,
-                      backgroundColor: AppColors.primaryDark,
-                      child: Icon(
-                        Icons.person,
-                        size: 16,
-                        color: AppColors.surface,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            appBar: AppTopHeader(
+              title: 'Pesanan',
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(98),
                 child: Column(

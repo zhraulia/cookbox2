@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../domain/models/item.dart';
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../view_models/favorites_viewmodel.dart';
 
 /// Layar Menu Favorit yang membaca daftar menu favorit dari [FavoritesViewModel].
@@ -30,12 +31,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text(
-          'Menu Favorit Anda',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+      appBar: const AppTopHeader(
+        title: 'Menu Favorit Anda',
+        showBackButton: true,
       ),
       body: viewModel.isLoading
           ? const Center(child: CircularProgressIndicator())
