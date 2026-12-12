@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:nama_project/data/model/auth_api_model.dart';
 import 'package:nama_project/data/repositories/auth_repository.dart';
+import 'package:nama_project/data/repositories/cart_repository.dart';
 import 'package:nama_project/data/services/api_client.dart';
+import 'package:nama_project/domain/models/item.dart';
 import 'package:nama_project/ui/auth/view_models/login_viewmodel.dart';
 import 'package:nama_project/ui/auth/view_models/session_check_viewmodel.dart';
 
@@ -45,7 +47,10 @@ void main() {
         tokenStorage: tokenStorage,
         deviceApiService: FakeDeviceApiService(),
       );
-      final vm = LoginViewModel(authRepository: authRepo);
+      final vm = LoginViewModel(
+        authRepository: authRepo,
+        cartRepository: CartRepository(),
+      );
 
       expect(vm.obscurePassword, isTrue);
       vm.togglePasswordVisibility();
@@ -61,6 +66,33 @@ void main() {
       expect(await tokenStorage.readToken(), isNull);
     });
 
+    test('logout mengosongkan keranjang', () async {
+      final cartRepository = CartRepository()
+        ..addItem(
+          const Item(
+            id: 'item-logout',
+            title: 'Menu uji',
+            subtitle: 'Menu',
+            description: 'Menu untuk menguji logout.',
+            merchantName: 'UMKM Uji',
+            category: 'Uji',
+          ),
+        );
+      final authRepo = AuthRepository(
+        authApiService: FakeAuthApiService(),
+        tokenStorage: FakeTokenStorage(),
+        deviceApiService: FakeDeviceApiService(),
+      );
+      final vm = LoginViewModel(
+        authRepository: authRepo,
+        cartRepository: cartRepository,
+      );
+
+      await vm.logout();
+
+      expect(cartRepository.getItems(), isEmpty);
+    });
+
     test('login gagal menyimpan errorMessage dan clearError menghapusnya',
         () async {
       final authRepo = AuthRepository(
@@ -71,7 +103,10 @@ void main() {
         tokenStorage: FakeTokenStorage(),
         deviceApiService: FakeDeviceApiService(),
       );
-      final vm = LoginViewModel(authRepository: authRepo);
+      final vm = LoginViewModel(
+        authRepository: authRepo,
+        cartRepository: CartRepository(),
+      );
 
       final ok = await vm.login(phone: '8123456789', password: 'salah');
       expect(ok, isFalse);

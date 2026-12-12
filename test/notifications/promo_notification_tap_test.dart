@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'package:nama_project/config/dependencies.dart';
 import 'package:nama_project/data/repositories/auth_repository.dart';
+import 'package:nama_project/data/repositories/cart_repository.dart';
 import 'package:nama_project/domain/models/auth_user.dart';
 import 'package:nama_project/routing/app_routes.dart';
 import 'package:nama_project/ui/auth/view_models/login_viewmodel.dart';
@@ -23,7 +24,10 @@ Future<BuildContext> _pumpTestApp(
     tokenStorage: FakeTokenStorage(),
     deviceApiService: FakeDeviceApiService(),
   );
-  final loginVm = LoginViewModel(authRepository: authRepo)
+  final loginVm = LoginViewModel(
+    authRepository: authRepo,
+    cartRepository: CartRepository(),
+  )
     ..setUser(
       const AuthUser(
         id: '3',
