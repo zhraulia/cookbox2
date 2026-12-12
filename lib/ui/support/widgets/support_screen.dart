@@ -6,6 +6,7 @@ import '../../../domain/models/support_report.dart';
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text_styles.dart';
+import '../../core/widgets/app_bottom_navigation.dart';
 import '../view_models/support_viewmodel.dart';
 
 /// Layar Pusat Bantuan CookBox yang membaca FAQ & riwayat laporan dari
@@ -70,6 +71,9 @@ class SupportScreen extends StatelessWidget {
             _buildReportHistory(viewModel.reportHistory),
           ],
         ),
+      ),
+      bottomNavigationBar: const AppBottomNavigation(
+        currentRoute: AppRoutes.support,
       ),
     );
   }

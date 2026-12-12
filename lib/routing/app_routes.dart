@@ -16,6 +16,7 @@ import '../domain/models/review.dart';
 import '../domain/models/umkm.dart';
 import '../ui/auth/view_models/session_check_viewmodel.dart';
 import '../ui/auth/widgets/login_screen.dart';
+import '../ui/auth/widgets/profile_screen.dart';
 import '../ui/auth/widgets/register_screen.dart';
 import '../ui/auth/widgets/session_check_screen.dart';
 import '../ui/catalog/view_models/home_viewmodel.dart';
@@ -58,6 +59,7 @@ class AppRoutes {
   static const String sessionCheck = '/';
   static const String login = '/login';
   static const String register = '/register';
+  static const String profile = '/profile';
 
   static const String umkmList = '/umkm-list';
   static const String umkmDetail = '/umkm-detail';
@@ -104,6 +106,12 @@ class AppRoutes {
       case register:
         return MaterialPageRoute<void>(
           builder: (_) => const RegisterScreen(),
+          settings: settings,
+        );
+
+      case profile:
+        return MaterialPageRoute<void>(
+          builder: (_) => const ProfileScreen(),
           settings: settings,
         );
 
@@ -244,13 +252,14 @@ class AppRoutes {
         if (args is Umkm) {
           return MaterialPageRoute<void>(
             builder: (_) => ChangeNotifierProvider<UmkmDetailViewModel>(
-              create: (context) => UmkmDetailViewModel(
-                umkm: args,
-                itemRepository: context.read<ItemRepository>(),
-                locationRepository: context.read<LocationRepository>(),
-              )
-                ..loadMenusCommand.execute()
-                ..loadDistanceCommand.execute(),
+              create: (context) =>
+                  UmkmDetailViewModel(
+                      umkm: args,
+                      itemRepository: context.read<ItemRepository>(),
+                      locationRepository: context.read<LocationRepository>(),
+                    )
+                    ..loadMenusCommand.execute()
+                    ..loadDistanceCommand.execute(),
               child: const UmkmDetailScreen(),
             ),
             settings: settings,
