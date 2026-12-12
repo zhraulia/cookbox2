@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:nama_project/config/dependencies.dart';
 import 'package:nama_project/data/model/order_api_model.dart';
 import 'package:nama_project/data/repositories/auth_repository.dart';
+import 'package:nama_project/data/repositories/cart_repository.dart';
 import 'package:nama_project/data/repositories/order_repository.dart';
 import 'package:nama_project/domain/models/auth_user.dart';
 import 'package:nama_project/routing/app_routes.dart';
@@ -123,7 +124,10 @@ void main() {
         tokenStorage: FakeTokenStorage(),
         deviceApiService: FakeDeviceApiService(),
       );
-      final loginVm = LoginViewModel(authRepository: authRepo)
+      final loginVm = LoginViewModel(
+        authRepository: authRepo,
+        cartRepository: CartRepository(),
+      )
         ..setUser(
           const AuthUser(
             id: '3',

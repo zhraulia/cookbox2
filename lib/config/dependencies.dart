@@ -201,8 +201,10 @@ List<SingleChildWidget> buildAppProviders({
       ChangeNotifierProvider<LoginViewModel>.value(value: loginViewModel)
     else
       ChangeNotifierProvider<LoginViewModel>(
-        create: (context) =>
-            LoginViewModel(authRepository: context.read<AuthRepository>()),
+        create: (context) => LoginViewModel(
+          authRepository: context.read<AuthRepository>(),
+          cartRepository: context.read<CartRepository>(),
+        ),
       ),
     if (favoritesViewModel != null)
       ChangeNotifierProvider<FavoritesViewModel>.value(
