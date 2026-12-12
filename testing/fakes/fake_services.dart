@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:http/http.dart' as http;
 import 'package:nama_project/data/model/auth_api_model.dart';
+import 'package:nama_project/data/model/cart_api_model.dart';
 import 'package:nama_project/data/model/notification_api_model.dart';
 import 'package:nama_project/data/model/order_api_model.dart';
 import 'package:nama_project/data/services/api_client.dart';
 import 'package:nama_project/data/services/auth_api_service.dart';
+import 'package:nama_project/data/services/cart_api_service.dart';
 import 'package:nama_project/data/services/device_api_service.dart';
 import 'package:nama_project/data/services/fcm_service.dart';
 import 'package:nama_project/data/services/notification_api_service.dart';
 import 'package:nama_project/data/services/order_api_service.dart';
 import 'package:nama_project/data/services/token_storage.dart';
+import 'package:nama_project/domain/models/review.dart';
 
 /// Penyimpanan token in-memory untuk pengujian tanpa SharedPreferences.
 class FakeTokenStorage extends TokenStorage {
@@ -99,6 +102,94 @@ class FakeAuthApiService extends AuthApiService {
   }
 }
 
+/// Service keranjang palsu dengan penyimpanan lokal untuk pengujian.
+class FakeCartApiService extends CartApiService {
+  FakeCartApiService({
+    List<CartItemApiModel> initialItems = const [],
+    List<CartItemApiModel> menuCatalog = const [],
+  }) : _items = List.of(initialItems),
+       _menuCatalog = {
+         for (final item in menuCatalog) item.menuId: item,
+       },
+       super(apiClient: _noopApiClient());
+
+  final List<CartItemApiModel> _items;
+  final Map<String, CartItemApiModel> _menuCatalog;
+  int fetchCartCalls = 0;
+  int addItemCalls = 0;
+  int updateQuantityCalls = 0;
+  final List<String> deletedMenuIds = [];
+  int clearCartCalls = 0;
+
+  List<CartItemApiModel> get items => List.unmodifiable(_items);
+
+  @override
+  Future<List<CartItemApiModel>> fetchCart() async {
+    fetchCartCalls++;
+    return List.of(_items);
+  }
+
+  @override
+  Future<CartItemApiModel> addItem({
+    required String menuId,
+    required int quantity,
+  }) async {
+    addItemCalls++;
+    final index = _items.indexWhere((item) => item.menuId == menuId);
+    final catalogItem = _menuCatalog[menuId] ??
+        (index == -1 ? null : _items[index]);
+    if (catalogItem == null) {
+      throw const ApiException(
+        statusCode: 404,
+        code: 'NOT_FOUND',
+        message: 'Menu tidak ditemukan.',
+      );
+    }
+
+    final next = catalogItem.copyWith(
+      quantity: (index == -1 ? 0 : _items[index].quantity) + quantity,
+    );
+    if (index == -1) {
+      _items.add(next);
+    } else {
+      _items[index] = next;
+    }
+    return next;
+  }
+
+  @override
+  Future<CartItemApiModel> updateQuantity({
+    required String menuId,
+    required int quantity,
+  }) async {
+    updateQuantityCalls++;
+    final index = _items.indexWhere((item) => item.menuId == menuId);
+    if (index == -1) {
+      throw const ApiException(
+        statusCode: 404,
+        code: 'NOT_FOUND',
+        message: 'Item keranjang tidak ditemukan.',
+      );
+    }
+
+    final updated = _items[index].copyWith(quantity: quantity);
+    _items[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteItem(String menuId) async {
+    deletedMenuIds.add(menuId);
+    _items.removeWhere((item) => item.menuId == menuId);
+  }
+
+  @override
+  Future<void> clearCart() async {
+    clearCartCalls++;
+    _items.clear();
+  }
+}
+
 /// Service Order palsu tanpa permintaan HTTP.
 class FakeOrderApiService extends OrderApiService {
   FakeOrderApiService({List<OrderApiModel>? orders})
@@ -179,6 +270,81 @@ class FakeOrderApiService extends OrderApiService {
       total: 18000,
       createdAt: DateTime(2026, 12, 11, 10),
       status: 'dikemas',
+    );
+  }
+
+  @override
+  Future<ReviewApiModel> createReview(
+    String kode, {
+    required int rating,
+    required String comment,
+    ReviewPhotoUpload? photo,
+  }) async {
+    final review = ReviewApiModel(
+      id: 'REV-$kode',
+      rating: rating,
+      comment: comment,
+      photoUrl: photo != null ? '/uploads/reviews/${photo.fileName}' : null,
+      createdAt: DateTime(2026, 12, 12, 10),
+    );
+    _updateOrderReview(kode, review);
+    return review;
+  }
+
+  @override
+  Future<ReviewApiModel> updateReview(
+    String kode, {
+    required int rating,
+    required String comment,
+    ReviewPhotoUpload? photo,
+    bool removePhoto = false,
+  }) async {
+    final existing = _findOrder(kode)?.review;
+    final nextPhotoUrl = photo != null
+        ? '/uploads/reviews/${photo.fileName}'
+        : (removePhoto ? null : existing?.photoUrl);
+    final review = ReviewApiModel(
+      id: existing?.id ?? 'REV-$kode',
+      rating: rating,
+      comment: comment,
+      photoUrl: nextPhotoUrl,
+      createdAt: existing?.createdAt ?? DateTime(2026, 12, 12, 10),
+    );
+    _updateOrderReview(kode, review);
+    return review;
+  }
+
+  @override
+  Future<void> deleteReview(String kode) async {
+    _updateOrderReview(kode, null);
+  }
+
+  OrderApiModel? _findOrder(String kode) {
+    for (final order in _orders) {
+      if (order.id == kode) return order;
+    }
+    return null;
+  }
+
+  void _updateOrderReview(String kode, ReviewApiModel? review) {
+    final idx = _orders.indexWhere((o) => o.id == kode);
+    if (idx == -1) return;
+    final old = _orders[idx];
+    _orders[idx] = OrderApiModel(
+      id: old.id,
+      items: old.items,
+      deliveryMethod: old.deliveryMethod,
+      deliveryAddress: old.deliveryAddress,
+      paymentMethod: old.paymentMethod,
+      paymentStatus: old.paymentStatus,
+      subtotal: old.subtotal,
+      deliveryFee: old.deliveryFee,
+      total: old.total,
+      createdAt: old.createdAt,
+      status: old.status,
+      review: review,
+      deliveryLatitude: old.deliveryLatitude,
+      deliveryLongitude: old.deliveryLongitude,
     );
   }
 }

@@ -16,6 +16,7 @@ import '../domain/models/review.dart';
 import '../domain/models/umkm.dart';
 import '../ui/auth/view_models/session_check_viewmodel.dart';
 import '../ui/auth/widgets/login_screen.dart';
+import '../ui/auth/widgets/profile_screen.dart';
 import '../ui/auth/widgets/register_screen.dart';
 import '../ui/auth/widgets/session_check_screen.dart';
 import '../ui/catalog/view_models/home_viewmodel.dart';
@@ -42,6 +43,7 @@ import '../ui/orders/widgets/review_screen.dart';
 import '../ui/support/view_models/add_report_viewmodel.dart';
 import '../ui/support/view_models/support_viewmodel.dart';
 import '../ui/support/widgets/add_report_screen.dart';
+import '../ui/support/widgets/report_detail_screen.dart';
 import '../ui/support/widgets/support_screen.dart';
 import '../ui/umkm/view_models/promo_preference_viewmodel.dart';
 import '../ui/umkm/view_models/umkm_detail_viewmodel.dart';
@@ -58,6 +60,7 @@ class AppRoutes {
   static const String sessionCheck = '/';
   static const String login = '/login';
   static const String register = '/register';
+  static const String profile = '/profile';
 
   static const String umkmList = '/umkm-list';
   static const String umkmDetail = '/umkm-detail';
@@ -81,6 +84,7 @@ class AppRoutes {
   static const String addReport = '/add-report';
 
   static const String locationPicker = '/location-picker';
+  static const String reportDetail = '/report-detail';
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -104,6 +108,12 @@ class AppRoutes {
       case register:
         return MaterialPageRoute<void>(
           builder: (_) => const RegisterScreen(),
+          settings: settings,
+        );
+
+      case profile:
+        return MaterialPageRoute<void>(
+          builder: (_) => const ProfileScreen(),
           settings: settings,
         );
 
@@ -139,6 +149,23 @@ class AppRoutes {
         if (args is Item) {
           return MaterialPageRoute<void>(
             builder: (_) => DetailMenuScreen(item: args),
+            settings: settings,
+          );
+        }
+        if (args is String && args.trim().isNotEmpty) {
+          return MaterialPageRoute<void>(
+            builder: (context) => RemoteDetailMenuScreen(
+              menuId: args,
+              itemRepository: context.read<ItemRepository>(),
+            ),
+            settings: settings,
+          );
+        }
+        if (args is String) {
+          return MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(
+              body: EmptyView(message: 'Data tidak ditemukan.'),
+            ),
             settings: settings,
           );
         }
@@ -201,6 +228,7 @@ class AppRoutes {
               create: (context) => OrderDetailViewModel(
                 orderCode: orderCode,
                 orderRepository: context.read<OrderRepository>(),
+                itemRepository: context.read<ItemRepository>(),
               ),
               child: const OrderDetailScreen(),
             ),
@@ -227,13 +255,14 @@ class AppRoutes {
         if (args is Umkm) {
           return MaterialPageRoute<void>(
             builder: (_) => ChangeNotifierProvider<UmkmDetailViewModel>(
-              create: (context) => UmkmDetailViewModel(
-                umkm: args,
-                itemRepository: context.read<ItemRepository>(),
-                locationRepository: context.read<LocationRepository>(),
-              )
-                ..loadMenusCommand.execute()
-                ..loadDistanceCommand.execute(),
+              create: (context) =>
+                  UmkmDetailViewModel(
+                      umkm: args,
+                      itemRepository: context.read<ItemRepository>(),
+                      locationRepository: context.read<LocationRepository>(),
+                    )
+                    ..loadMenusCommand.execute()
+                    ..loadDistanceCommand.execute(),
               child: const UmkmDetailScreen(),
             ),
             settings: settings,
@@ -271,7 +300,10 @@ class AppRoutes {
         if (args is Order) {
           return MaterialPageRoute<Review>(
             builder: (_) => ChangeNotifierProvider<ReviewViewModel>(
-              create: (_) => ReviewViewModel(order: args),
+              create: (context) => ReviewViewModel(
+                order: args,
+                orderRepository: context.read<OrderRepository>(),
+              ),
               child: const ReviewScreen(),
             ),
             settings: settings,
@@ -283,7 +315,8 @@ class AppRoutes {
         return MaterialPageRoute<void>(
           builder: (_) => ChangeNotifierProvider<SupportViewModel>(
             create: (context) =>
-                SupportViewModel(faqRepository: context.read<FaqRepository>()),
+                SupportViewModel(faqRepository: context.read<FaqRepository>())
+                  ..loadData(),
             child: const SupportScreen(),
           ),
           settings: settings,
@@ -316,6 +349,19 @@ class AppRoutes {
           ),
           settings: settings,
         );
+
+      case reportDetail:
+        final args = settings.arguments;
+        if (args is String && args.trim().isNotEmpty) {
+          return MaterialPageRoute<void>(
+            builder: (context) => ReportDetailScreen(
+              reportId: args.trim(),
+              faqRepository: context.read<FaqRepository>(),
+            ),
+            settings: settings,
+          );
+        }
+        return null;
 
       default:
         return null;

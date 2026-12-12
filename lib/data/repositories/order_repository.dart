@@ -12,7 +12,7 @@ import '../services/order_api_service.dart';
 class OrderRepository {
   OrderRepository({
     required this._apiService,
-    this.includeSeedOrders = true,
+    this.includeSeedOrders = false,
   }) : _orders = includeSeedOrders ? _buildSeedOrders() : <Order>[];
 
   final OrderApiService _apiService;
@@ -92,6 +92,62 @@ class OrderRepository {
     final paid = dto.toDomain();
     upsertCachedOrder(paid);
     return paid;
+  }
+
+  /// Membuat ulasan baru lewat `POST /orders/{kode}/review` lalu sinkron ke cache.
+  Future<Review> createReview({
+    required String orderCode,
+    required int rating,
+    required String comment,
+    ReviewPhotoUpload? photo,
+  }) async {
+    final dto = await _apiService.createReview(
+      orderCode,
+      rating: rating,
+      comment: comment,
+      photo: photo,
+    );
+    final review = dto.toDomain();
+    _setCachedReviewIfPresent(orderCode, review);
+    return review;
+  }
+
+  /// Memperbarui ulasan yang sudah ada lewat `PUT /orders/{kode}/review` lalu sinkron ke cache.
+  Future<Review> updateReview({
+    required String orderCode,
+    required int rating,
+    required String comment,
+    ReviewPhotoUpload? photo,
+    bool removePhoto = false,
+  }) async {
+    final dto = await _apiService.updateReview(
+      orderCode,
+      rating: rating,
+      comment: comment,
+      photo: photo,
+      removePhoto: removePhoto,
+    );
+    final review = dto.toDomain();
+    _setCachedReviewIfPresent(orderCode, review);
+    return review;
+  }
+
+  /// Menghapus ulasan lewat `DELETE /orders/{kode}/review` lalu sinkron ke cache.
+  Future<void> deleteReview(String orderCode) async {
+    await _apiService.deleteReview(orderCode);
+    _clearCachedReviewIfPresent(orderCode);
+  }
+
+  void _setCachedReviewIfPresent(String orderId, Review review) {
+    final index = _orders.indexWhere((order) => order.id == orderId);
+    if (index == -1) return;
+    _orders[index] = _orders[index].copyWith(review: review);
+  }
+
+  void _clearCachedReviewIfPresent(String orderId) {
+    final index = _orders.indexWhere((order) => order.id == orderId);
+    if (index == -1) return;
+    _orders[index] = _orders[index].copyWith(removeReview: true);
   }
 
   /// Menyisipkan atau memperbarui satu pesanan pada cache lokal.

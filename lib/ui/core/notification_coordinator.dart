@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/item_repository.dart';
 import '../../data/repositories/umkm_repository.dart';
 import '../../data/services/fcm_service.dart';
 import '../../routing/app_routes.dart';
 import '../auth/view_models/login_viewmodel.dart';
 import '../notifications/view_models/notification_viewmodel.dart';
+import '../orders/view_models/order_status_viewmodel.dart';
 
 /// Koordinator notifikasi pada lapisan UI (memisahkan navigasi & SnackBar
 /// keluar dari lapisan Service).
@@ -18,7 +20,9 @@ class NotificationCoordinator {
     required this._fcmService,
     required this._authRepository,
     required this._notificationViewModel,
+    this._orderStatusViewModel,
     this._umkmRepository,
+    this._itemRepository,
     GlobalKey<NavigatorState>? navigatorKey,
     GlobalKey<ScaffoldMessengerState>? messengerKey,
   }) : navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>(),
@@ -27,7 +31,9 @@ class NotificationCoordinator {
   final FcmService _fcmService;
   final AuthRepository _authRepository;
   final NotificationViewModel _notificationViewModel;
+  final OrderStatusViewModel? _orderStatusViewModel;
   final UmkmRepository? _umkmRepository;
+  final ItemRepository? _itemRepository;
 
   /// Key navigator global untuk navigasi dari tap notifikasi FCM.
   final GlobalKey<NavigatorState> navigatorKey;
@@ -43,6 +49,7 @@ class NotificationCoordinator {
   StreamSubscription<String>? _registeredSub;
   StreamSubscription<RemoteMessage>? _onMessageSub;
   StreamSubscription<RemoteMessage>? _onOpenedAppSub;
+  Timer? _syncTimer;
 
   /// Menginisialisasi izin, pendaftaran FID, dan listener FCM untuk 3 kondisi app.
   Future<void> init() async {
@@ -79,6 +86,11 @@ class NotificationCoordinator {
       (message) => handleNotificationTap(message.data),
     );
 
+    _syncTimer ??= Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!_isLoggedIn()) return;
+      unawaited(_notificationViewModel.refreshUnreadCount());
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final initialMessage = await _fcmService.getInitialMessage();
@@ -113,8 +125,14 @@ class NotificationCoordinator {
       'order_status',
       'promo',
       'umkm_update',
+      'report_reply',
     };
     if (!routableTypes.contains(type)) {
+      _navigateForType(type, relatedId, notificationId);
+      return;
+    }
+
+    if (type == 'promo' && relatedId.trim().isEmpty) {
       _navigateForType(type, relatedId, notificationId);
       return;
     }
@@ -167,6 +185,7 @@ class NotificationCoordinator {
       case 'order_confirmed':
       case 'payment':
       case 'order_status':
+        unawaited(_orderStatusViewModel?.refreshOrdersFromNotification());
         if (relatedId.isNotEmpty) {
           debugPrint(
             '[FCM] Membuka detail pesanan $relatedId '
@@ -185,6 +204,21 @@ class NotificationCoordinator {
         }
         break;
       case 'promo':
+        if (relatedId.isEmpty) {
+          messengerKey.currentState?.showSnackBar(
+            const SnackBar(content: Text('Data tidak ditemukan.')),
+          );
+          break;
+        }
+        final item = _itemRepository?.getCachedItems().where(
+          (candidate) => candidate.id == relatedId,
+        );
+        final cachedItem = item?.isNotEmpty == true ? item!.first : null;
+        navigatorKey.currentState?.pushNamed(
+          AppRoutes.detailMenu,
+          arguments: cachedItem ?? relatedId,
+        );
+        break;
       case 'umkm_update':
         final umkm = relatedId.isNotEmpty
             ? _umkmRepository?.findById(relatedId)
@@ -206,6 +240,18 @@ class NotificationCoordinator {
           navigatorKey.currentState?.pushNamed(AppRoutes.umkmList);
         }
         break;
+      case 'report_reply':
+        if (relatedId.trim().isEmpty) {
+          messengerKey.currentState?.showSnackBar(
+            const SnackBar(content: Text('Kode laporan tidak ditemukan.')),
+          );
+        } else {
+          navigatorKey.currentState?.pushNamed(
+            AppRoutes.reportDetail,
+            arguments: relatedId,
+          );
+        }
+        break;
       default:
         debugPrint(
           '[FCM] Tipe notifikasi "$type" belum memiliki rute tujuan '
@@ -215,8 +261,26 @@ class NotificationCoordinator {
     }
   }
 
+  /// Tipe notifikasi FCM yang memicu auto-refresh daftar pesanan di foreground.
+  static const Set<String> orderRefreshTypes = {
+    'order_status',
+    'order_confirmed',
+    'payment',
+  };
+
+  /// Menangani pesan FCM yang tiba saat aplikasi berada di foreground.
+  @visibleForTesting
+  void handleForegroundMessage(RemoteMessage message) {
+    _handleForegroundMessage(message);
+  }
+
   void _handleForegroundMessage(RemoteMessage message) {
     unawaited(_notificationViewModel.refreshUnreadCount());
+
+    final type = message.data['type']?.toString() ?? '';
+    if (orderRefreshTypes.contains(type) && _orderStatusViewModel != null) {
+      unawaited(_orderStatusViewModel.refreshOrdersFromNotification());
+    }
 
     final title =
         message.notification?.title ??
@@ -247,6 +311,7 @@ class NotificationCoordinator {
   }
 
   void dispose() {
+    _syncTimer?.cancel();
     _registeredSub?.cancel();
     _onMessageSub?.cancel();
     _onOpenedAppSub?.cancel();

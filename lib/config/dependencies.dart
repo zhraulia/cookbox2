@@ -17,11 +17,13 @@ import '../data/repositories/promo_repository.dart';
 import '../data/repositories/umkm_repository.dart';
 import '../data/services/api_client.dart';
 import '../data/services/auth_api_service.dart';
+import '../data/services/cart_api_service.dart';
 import '../data/services/device_api_service.dart';
 import '../data/services/fcm_service.dart';
 import '../data/services/location_service.dart';
 import '../data/services/notification_api_service.dart';
 import '../data/services/order_api_service.dart';
+import '../data/services/support_api_service.dart';
 import '../data/services/token_storage.dart';
 import '../ui/auth/view_models/login_viewmodel.dart';
 import '../ui/catalog/view_models/favorites_viewmodel.dart';
@@ -48,6 +50,7 @@ List<SingleChildWidget> buildAppProviders({
   ApiClient? apiClient,
   PlatformApiClient? platformApiClient,
   AuthApiService? authApiService,
+  CartApiService? cartApiService,
   DeviceApiService? deviceApiService,
   OrderApiService? orderApiService,
   NotificationApiService? notificationApiService,
@@ -68,6 +71,9 @@ List<SingleChildWidget> buildAppProviders({
   CartViewModel? cartViewModel,
   OrderStatusViewModel? orderStatusViewModel,
   NotificationViewModel? notificationViewModel,
+  bool useRemoteCatalog = false,
+  bool useRemoteFavorites = false,
+  bool includeSeedOrders = false,
   GlobalKey<NavigatorState>? navigatorKey,
   GlobalKey<ScaffoldMessengerState>? messengerKey,
 }) {
@@ -105,6 +111,11 @@ List<SingleChildWidget> buildAppProviders({
           authApiService ??
           AuthApiService(apiClient: context.read<ApiClient>()),
     ),
+    Provider<CartApiService>(
+      create: (context) =>
+          cartApiService ??
+          CartApiService(apiClient: context.read<ApiClient>()),
+    ),
     Provider<DeviceApiService>(
       create: (context) =>
           deviceApiService ??
@@ -114,6 +125,10 @@ List<SingleChildWidget> buildAppProviders({
       create: (context) =>
           orderApiService ??
           OrderApiService(apiClient: context.read<ApiClient>()),
+    ),
+    Provider<SupportApiService>(
+      create: (context) =>
+          SupportApiService(apiClient: context.read<ApiClient>()),
     ),
     Provider<NotificationApiService>(
       create: (context) =>
@@ -139,15 +154,34 @@ List<SingleChildWidget> buildAppProviders({
             deviceApiService: context.read<DeviceApiService>(),
           ),
     ),
-    Provider<ItemRepository>(create: (_) => itemRepository ?? ItemRepository()),
-    Provider<FavoritesRepository>(
-      create: (_) => favoritesRepository ?? FavoritesRepository(),
+    Provider<ItemRepository>(
+      create: (context) =>
+          itemRepository ??
+          ItemRepository(
+            platformApiClient: useRemoteCatalog
+                ? context.read<PlatformApiClient>()
+                : null,
+          ),
     ),
-    Provider<CartRepository>(create: (_) => cartRepository ?? CartRepository()),
+    Provider<FavoritesRepository>(
+      create: (context) =>
+          favoritesRepository ??
+          FavoritesRepository(
+            apiClient: useRemoteFavorites ? context.read<ApiClient>() : null,
+          ),
+    ),
+    Provider<CartRepository>(
+      create: (context) =>
+          cartRepository ??
+          CartRepository(apiService: context.read<CartApiService>()),
+    ),
     Provider<OrderRepository>(
       create: (context) =>
           orderRepository ??
-          OrderRepository(apiService: context.read<OrderApiService>()),
+          OrderRepository(
+            apiService: context.read<OrderApiService>(),
+            includeSeedOrders: includeSeedOrders,
+          ),
     ),
     Provider<UmkmRepository>(create: (_) => umkmRepository ?? UmkmRepository()),
     Provider<PromoRepository>(
@@ -160,7 +194,11 @@ List<SingleChildWidget> buildAppProviders({
             apiService: context.read<NotificationApiService>(),
           ),
     ),
-    Provider<FaqRepository>(create: (_) => faqRepository ?? FaqRepository()),
+    Provider<FaqRepository>(
+      create: (context) =>
+          faqRepository ??
+          FaqRepository(apiService: context.read<SupportApiService>()),
+    ),
     Provider<LocationRepository>(
       create: (context) =>
           locationRepository ??
@@ -174,8 +212,10 @@ List<SingleChildWidget> buildAppProviders({
       ChangeNotifierProvider<LoginViewModel>.value(value: loginViewModel)
     else
       ChangeNotifierProvider<LoginViewModel>(
-        create: (context) =>
-            LoginViewModel(authRepository: context.read<AuthRepository>()),
+        create: (context) => LoginViewModel(
+          authRepository: context.read<AuthRepository>(),
+          cartRepository: context.read<CartRepository>(),
+        ),
       ),
     if (favoritesViewModel != null)
       ChangeNotifierProvider<FavoritesViewModel>.value(
@@ -201,8 +241,10 @@ List<SingleChildWidget> buildAppProviders({
       )
     else
       ChangeNotifierProvider<OrderStatusViewModel>(
-        create: (context) =>
-            OrderStatusViewModel(orderRepository: context.read<OrderRepository>()),
+        create: (context) => OrderStatusViewModel(
+          orderRepository: context.read<OrderRepository>(),
+          itemRepository: context.read<ItemRepository>(),
+        ),
       ),
     if (notificationViewModel != null)
       ChangeNotifierProvider<NotificationViewModel>.value(
@@ -223,7 +265,9 @@ List<SingleChildWidget> buildAppProviders({
         fcmService: context.read<FcmService>(),
         authRepository: context.read<AuthRepository>(),
         notificationViewModel: context.read<NotificationViewModel>(),
+        orderStatusViewModel: context.read<OrderStatusViewModel>(),
         umkmRepository: context.read<UmkmRepository>(),
+        itemRepository: context.read<ItemRepository>(),
         navigatorKey: navigatorKey,
         messengerKey: messengerKey,
       ),

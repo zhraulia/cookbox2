@@ -38,6 +38,18 @@ class ApiConfig {
     deviceDefault: 'http://10.0.2.2:8081',
   );
 
+  /// Mengubah path media relatif dari server (contoh `/uploads/reviews/...`)
+  /// menjadi URL lengkap berbasis [baseUrl]. URL absolut dikembalikan utuh.
+  static String? resolveMediaUrl(String? rawUrl) {
+    final trimmed = rawUrl?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final normalizedPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    return '$baseUrl$normalizedPath';
+  }
+
   /// Memilih nilai `--dart-define` jika ada, atau fallback ke default platform,
   /// lalu membuang garis miring di akhir agar penggabungan path tetap bersih.
   static String _resolveUrl({

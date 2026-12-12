@@ -43,38 +43,47 @@ class CartViewModel extends ChangeNotifier {
     );
   }
 
-  void addItem(Item item) {
-    _cartRepository.addItem(item);
+  Future<void> loadCart() async {
+    await _cartRepository.loadCart();
     notifyListeners();
   }
 
-  void increaseQuantity(String itemId) {
-    if (_cartRepository.increaseQuantity(itemId)) {
+  Future<void> addItem(Item item) async {
+    await _cartRepository.addItem(item);
+    notifyListeners();
+  }
+
+  Future<void> increaseQuantity(String itemId) async {
+    if (await _cartRepository.increaseQuantity(itemId)) {
       notifyListeners();
     }
   }
 
-  void decreaseQuantity(String itemId) {
-    if (_cartRepository.decreaseQuantity(itemId)) {
+  Future<void> decreaseQuantity(String itemId) async {
+    if (await _cartRepository.decreaseQuantity(itemId)) {
       notifyListeners();
     }
   }
 
-  void removeItem(String itemId) {
-    if (_cartRepository.removeItem(itemId)) {
+  Future<void> removeItem(String itemId) async {
+    if (await _cartRepository.removeItem(itemId)) {
       notifyListeners();
     }
   }
 
-  void clearMerchant(String merchantName) {
-    if (_cartRepository.clearMerchant(merchantName)) {
+  Future<void> clearMerchant(String merchantName) async {
+    try {
+      await _cartRepository.clearMerchant(merchantName);
+    } finally {
       notifyListeners();
     }
   }
 
-  void clear() {
+  bool clear() {
     if (_cartRepository.clear()) {
       notifyListeners();
+      return true;
     }
+    return false;
   }
 }

@@ -4,26 +4,42 @@ import 'package:provider/provider.dart';
 import '../../../domain/models/item.dart';
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../view_models/favorites_viewmodel.dart';
 
 /// Layar Menu Favorit yang membaca daftar menu favorit dari [FavoritesViewModel].
-class FavoritesScreen extends StatelessWidget {
+class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
 
   @override
+  State<FavoritesScreen> createState() => _FavoritesScreenState();
+}
+
+class _FavoritesScreenState extends State<FavoritesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<FavoritesViewModel>().loadFavorites();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final items = context.watch<FavoritesViewModel>().favoriteItems;
+    final viewModel = context.watch<FavoritesViewModel>();
+    final items = viewModel.favoriteItems;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text(
-          'Menu Favorit Anda',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+      appBar: const AppTopHeader(
+        title: 'Menu Favorit Anda',
+        showBackButton: true,
       ),
-      body: items.isEmpty
+      body: viewModel.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : viewModel.errorMessage != null
+          ? Center(child: Text(viewModel.errorMessage!))
+          : items.isEmpty
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),

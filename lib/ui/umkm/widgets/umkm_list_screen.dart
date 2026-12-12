@@ -8,6 +8,8 @@ import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
 import '../../core/widgets/promo_notification_sheet.dart';
 import '../../core/widgets/state_views.dart';
+import '../../core/widgets/app_bottom_navigation.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../view_models/umkm_list_viewmodel.dart';
 
 const double _iconSize = 16;
@@ -95,9 +97,7 @@ class _UmkmListScreenState extends State<UmkmListScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Berhenti mengikuti?'),
-        content: Text(
-          'Kamu tidak akan menerima promo dari ${umkm.name} lagi.',
-        ),
+        content: Text('Kamu tidak akan menerima promo dari ${umkm.name} lagi.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -129,35 +129,15 @@ class _UmkmListScreenState extends State<UmkmListScreen> {
     final viewModel = context.watch<UmkmListViewModel>();
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text(
-          'UMKM Lokal',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Notifikasi Promo',
-            onPressed: () async {
-              await showPromoNotificationSheet(context);
-              if (mounted) {
-                viewModel.refreshNotificationCount();
-              }
-            },
-            icon: Badge(
-              isLabelVisible: viewModel.matchingPromosCount > 0,
-              label: Text('${viewModel.matchingPromosCount}'),
-              backgroundColor: AppColors.primary,
-              child: const Icon(Icons.notifications_none_rounded),
-            ),
-          ),
-        ],
-      ),
+      appBar: const AppTopHeader(title: 'UMKM Lokal'),
       body: Column(
         children: [
           _buildSearchAndFilter(viewModel),
           Expanded(child: _buildContent(viewModel)),
         ],
+      ),
+      bottomNavigationBar: const AppBottomNavigation(
+        currentRoute: AppRoutes.umkmList,
       ),
     );
   }

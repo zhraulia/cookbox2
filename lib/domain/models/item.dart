@@ -30,5 +30,59 @@ class Item {
   final String? cookingDuration;
   final List<String> recipeSteps;
 
+  factory Item.fromJson(Map<String, dynamic> json) {
+    List<String> readStringList(String key) {
+      final raw = json[key];
+      if (raw is! List) return const [];
+      return raw.whereType<String>().toList(growable: false);
+    }
+
+    return Item(
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      subtitle: json['subtitle']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      merchantName: json['merchantName']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString(),
+      price: (json['price'] as num?)?.toInt(),
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      ingredients: readStringList('ingredients'),
+      cookingDuration: json['cookingDuration']?.toString(),
+      recipeSteps: readStringList('recipeSteps'),
+    );
+  }
+
   String get priceLabel => AppFormatters.rupiah(price);
+
+  /// Membuat salinan [Item] dengan atribut yang diperbarui (misalnya `imageUrl`).
+  Item copyWith({
+    String? id,
+    String? title,
+    String? subtitle,
+    String? description,
+    String? merchantName,
+    String? category,
+    String? imageUrl,
+    int? price,
+    double? rating,
+    List<String>? ingredients,
+    String? cookingDuration,
+    List<String>? recipeSteps,
+  }) {
+    return Item(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      description: description ?? this.description,
+      merchantName: merchantName ?? this.merchantName,
+      category: category ?? this.category,
+      imageUrl: imageUrl ?? this.imageUrl,
+      price: price ?? this.price,
+      rating: rating ?? this.rating,
+      ingredients: ingredients ?? this.ingredients,
+      cookingDuration: cookingDuration ?? this.cookingDuration,
+      recipeSteps: recipeSteps ?? this.recipeSteps,
+    );
+  }
 }

@@ -105,18 +105,24 @@ class ReviewApiModel {
     required this.rating,
     required this.comment,
     required this.createdAt,
+    this.photoUrl,
   });
 
   final String id;
   final int rating;
   final String comment;
   final DateTime createdAt;
+  final String? photoUrl;
 
   factory ReviewApiModel.fromJson(Map<String, dynamic> json) {
+    final rawPhotoUrl = json['photoUrl']?.toString().trim();
     return ReviewApiModel(
       id: json['id']?.toString() ?? '',
       rating: JsonHelpers.requireInt(json, 'rating'),
       comment: json['comment']?.toString() ?? '',
+      photoUrl: (rawPhotoUrl == null || rawPhotoUrl.isEmpty)
+          ? null
+          : rawPhotoUrl,
       createdAt: JsonHelpers.requireDateTime(json, 'createdAt'),
     );
   }
@@ -125,6 +131,7 @@ class ReviewApiModel {
     'id': id,
     'rating': rating,
     'comment': comment,
+    'photoUrl': photoUrl,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -133,6 +140,7 @@ class ReviewApiModel {
       id: id,
       rating: rating,
       comment: comment,
+      photoUrl: photoUrl,
       createdAt: createdAt,
     );
   }

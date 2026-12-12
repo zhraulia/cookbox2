@@ -52,8 +52,15 @@ void main() {
     });
 
     test('OrderRepository bekerja mandiri tanpa dependensi ItemRepository', () {
-      final repo = OrderRepository(apiService: FakeOrderApiService());
+      final repo = OrderRepository(
+        apiService: FakeOrderApiService(),
+        includeSeedOrders: true,
+      );
       expect(repo.getCachedOrders(), isNotEmpty);
+
+      final prodRepo = OrderRepository(apiService: FakeOrderApiService());
+      expect(prodRepo.includeSeedOrders, isFalse);
+      expect(prodRepo.getCachedOrders(), isEmpty);
     });
 
     test(

@@ -1,17 +1,26 @@
 import 'dart:math';
 
+import '../services/support_api_service.dart';
 import '../../domain/models/faq_item.dart';
 import '../../domain/models/support_report.dart';
 
 /// Repository Single Source of Truth untuk data FAQ dan laporan pengaduan.
 /// Pure Dart tanpa mengimpor `flutter/material.dart`.
 class FaqRepository {
-  FaqRepository({List<SupportReport>? initialReports})
-    : _reports = List<SupportReport>.from(
+  factory FaqRepository({
+    SupportApiService? apiService,
+    List<SupportReport>? initialReports,
+  }) => FaqRepository._(apiService, initialReports);
+
+  FaqRepository._(
+    this._apiService,
+    List<SupportReport>? initialReports,
+  ) : _faqs = List<FaqItem>.from(_defaultFaqs),
+       _reports = List<SupportReport>.from(
         initialReports ?? _defaultReports,
       );
 
-  static const List<FaqItem> _faqs = [
+  static const List<FaqItem> _defaultFaqs = [
     FaqItem(
       id: 'faq_1',
       question: 'Bagaimana cara pesan paket bahan masak?',
@@ -60,7 +69,11 @@ class FaqRepository {
     ),
   ];
 
+  final SupportApiService? _apiService;
+  final List<FaqItem> _faqs;
   final List<SupportReport> _reports;
+
+  bool get isApiBacked => _apiService != null;
 
   /// Mengambil seluruh daftar FAQ.
   List<FaqItem> getFaqs() => List.unmodifiable(_faqs);
@@ -76,12 +89,65 @@ class FaqRepository {
   /// Mengambil daftar riwayat laporan pelanggan.
   List<SupportReport> getReports() => List.unmodifiable(_reports);
 
-  /// Menambahkan laporan baru ke daftar riwayat (simulasi asinkron).
+  /// Mengambil FAQ dari API dan memperbarui cache repository.
+  Future<List<FaqItem>> fetchFaqs({
+    String? category,
+    String? query,
+  }) async {
+    final apiService = _apiService;
+    if (apiService == null) {
+      final normalizedCategory = category?.trim();
+      final normalizedQuery = query?.trim().toLowerCase() ?? '';
+      return _faqs.where((faq) {
+        final matchesCategory =
+            normalizedCategory == null ||
+            normalizedCategory.isEmpty ||
+            faq.category == normalizedCategory;
+        final matchesQuery =
+            normalizedQuery.isEmpty ||
+            faq.question.toLowerCase().contains(normalizedQuery) ||
+            faq.answer.toLowerCase().contains(normalizedQuery);
+        return matchesCategory && matchesQuery;
+      }).toList();
+    }
+
+    final faqs = await apiService.fetchFaqs(category: category, query: query);
+    _faqs
+      ..clear()
+      ..addAll(faqs);
+    return List.unmodifiable(_faqs);
+  }
+
+  /// Mengambil laporan pengguna dari API dan memperbarui cache repository.
+  Future<List<SupportReport>> fetchReports({String? status}) async {
+    final apiService = _apiService;
+    if (apiService == null) return getReports();
+
+    final reports = await apiService.fetchReports(status: status);
+    _reports
+      ..clear()
+      ..addAll(reports);
+    return getReports();
+  }
+
+  /// Mengirim laporan melalui API, atau mempertahankan simulasi untuk repository lokal.
   Future<SupportReport> submitReport({
     required String category,
     required String title,
     required String description,
   }) async {
+    final apiService = _apiService;
+    if (apiService != null) {
+      final report = await apiService.createReport(
+        category: category,
+        title: title.trim(),
+        description: description.trim(),
+      );
+      _reports.removeWhere((existing) => existing.id == report.id);
+      _reports.insert(0, report);
+      return report;
+    }
+
     await Future<void>.delayed(const Duration(seconds: 2));
     final randomId = Random().nextInt(9000) + 1000;
     final report = SupportReport(

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../domain/models/item.dart';
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
+import '../../core/widgets/app_bottom_navigation.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../view_models/menu_catalog_viewmodel.dart';
 
 /// Layar Daftar Menu yang sepenuhnya membaca state dari [MenuCatalogViewModel].
@@ -18,13 +20,7 @@ class MenuCatalogScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text(
-          'Daftar Menu',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: const AppTopHeader(title: 'Daftar Menu'),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -80,6 +76,9 @@ class MenuCatalogScreen extends StatelessWidget {
                   ),
           ),
         ],
+      ),
+      bottomNavigationBar: const AppBottomNavigation(
+        currentRoute: AppRoutes.menuCatalog,
       ),
     );
   }

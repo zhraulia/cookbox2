@@ -1,10 +1,74 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../data/repositories/item_repository.dart';
 import '../../../domain/models/item.dart';
 import '../../core/themes/app_colors.dart';
+import '../../core/widgets/app_top_header.dart';
+import '../../core/widgets/state_views.dart';
 import '../../orders/view_models/cart_viewmodel.dart';
 import '../view_models/favorites_viewmodel.dart';
+
+/// Memuat detail menu langsung dari Platform API berdasarkan ID menu.
+class RemoteDetailMenuScreen extends StatefulWidget {
+  const RemoteDetailMenuScreen({
+    super.key,
+    required this.menuId,
+    required this.itemRepository,
+  });
+
+  final String menuId;
+  final ItemRepository itemRepository;
+
+  @override
+  State<RemoteDetailMenuScreen> createState() => _RemoteDetailMenuScreenState();
+}
+
+class _RemoteDetailMenuScreenState extends State<RemoteDetailMenuScreen> {
+  late Future<Item?> _itemFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _itemFuture = widget.itemRepository.fetchItemById(widget.menuId);
+  }
+
+  void _retry() {
+    setState(() {
+      _itemFuture = widget.itemRepository.fetchItemById(widget.menuId);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Item?>(
+      future: _itemFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(body: LoadingView());
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: ErrorView(
+              message: snapshot.error.toString().replaceFirst(
+                'Exception: ',
+                '',
+              ),
+              onRetry: _retry,
+            ),
+          );
+        }
+        final item = snapshot.data;
+        if (item == null) {
+          return const Scaffold(
+            body: EmptyView(message: 'Data tidak ditemukan.'),
+          );
+        }
+        return DetailMenuScreen(item: item);
+      },
+    );
+  }
+}
 
 class DetailMenuScreen extends StatelessWidget {
   const DetailMenuScreen({super.key, required this.item});
@@ -18,31 +82,19 @@ class DetailMenuScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text(
-          'Detail Menu',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        leading: IconButton(
-          key: const ValueKey('detail-back'),
-          tooltip: 'Kembali',
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        actions: [
-          IconButton(
-            key: const ValueKey('detail-favorite'),
-            tooltip: isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit',
-            onPressed: () => favorites.toggle(item.id),
-            icon: Icon(
-              isFavorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              color: isFavorite ? AppColors.accent : null,
-            ),
+      appBar: AppTopHeader(
+        title: 'Detail Menu',
+        showBackButton: true,
+        backButtonKey: const ValueKey('detail-back'),
+        favoriteAction: IconButton(
+          key: const ValueKey('detail-favorite'),
+          tooltip: isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit',
+          onPressed: () => favorites.toggle(item.id),
+          icon: Icon(
+            isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: isFavorite ? AppColors.accent : null,
           ),
-        ],
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),

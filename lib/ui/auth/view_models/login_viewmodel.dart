@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/cart_repository.dart';
 import '../../../data/services/api_client.dart';
 import '../../../domain/models/auth_user.dart';
 import '../../../utils/command.dart';
@@ -14,13 +15,17 @@ typedef RegisterParams = ({String name, String phone, String password});
 
 /// ViewModel untuk mengelola state autentikasi (login, register, logout, dan sesi aktif).
 class LoginViewModel extends ChangeNotifier {
-  LoginViewModel({required this._authRepository}) {
+  LoginViewModel({
+    required this._authRepository,
+    required this._cartRepository,
+  }) {
     loginCommand = Command1<AuthUser, LoginParams>(_login);
     registerCommand = Command1<AuthUser, RegisterParams>(_register);
     logoutCommand = Command0<void>(_logout);
   }
 
   final AuthRepository _authRepository;
+  final CartRepository _cartRepository;
 
   late final Command1<AuthUser, LoginParams> loginCommand;
   late final Command1<AuthUser, RegisterParams> registerCommand;
@@ -122,6 +127,7 @@ class LoginViewModel extends ChangeNotifier {
     } on Exception catch (e) {
       return Result.error(e);
     } finally {
+      _cartRepository.clear();
       notifyListeners();
     }
   }

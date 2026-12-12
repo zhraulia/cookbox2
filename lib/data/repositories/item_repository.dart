@@ -1,8 +1,9 @@
 import '../../domain/models/item.dart';
+import '../services/api_client.dart';
 
 /// Repository Single Source of Truth untuk katalog menu/paket bahan masak.
 class ItemRepository {
-  ItemRepository({List<Item>? initialItems})
+  ItemRepository({List<Item>? initialItems, this.platformApiClient})
     : _items = List<Item>.unmodifiable(initialItems ?? _defaultItems);
 
   static const List<Item> _defaultItems = [
@@ -13,8 +14,7 @@ class ItemRepository {
       description: 'Paket ayam geprek dengan sambal korek.',
       merchantName: 'Dapur Bu Tini',
       category: 'Paket Masak',
-      imageUrl:
-          'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85',
+      imageUrl: 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85',
       price: 18000,
       rating: 4.9,
       ingredients: ['Ayam', 'Cabai rawit', 'Bawang putih', 'Nasi'],
@@ -32,8 +32,7 @@ class ItemRepository {
       description: 'Sayur segar siap dimasak.',
       merchantName: 'Pasar Segar Bu Sari',
       category: 'Segar',
-      imageUrl:
-          'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85',
+      imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85',
       price: 8500,
       rating: 4.7,
       ingredients: ['Kangkung', 'Bumbu terasi', 'Bawang merah', 'Cabai'],
@@ -51,8 +50,7 @@ class ItemRepository {
       description: 'Lauk praktis untuk makan sehari-hari.',
       merchantName: 'Kantin Mbak Sari',
       category: 'Lauk Instan',
-      imageUrl:
-          'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=900&q=85',
+      imageUrl: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=900&q=85',
       price: 12000,
       rating: 4.8,
       ingredients: ['Telur', 'Bakso sapi', 'Wortel', 'Daun bawang'],
@@ -70,8 +68,7 @@ class ItemRepository {
       description: 'Menu hemat dengan bahan yang sudah ditakar.',
       merchantName: 'Dapur Hemat Kampus',
       category: 'Hemat Kos',
-      imageUrl:
-          'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85',
+      imageUrl: 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85',
       price: 9500,
       rating: 4.6,
       ingredients: ['Tempe', 'Kecap manis', 'Bawang merah', 'Cabai'],
@@ -84,14 +81,30 @@ class ItemRepository {
     ),
   ];
 
-  final List<Item> _items;
+  List<Item> _items;
+  final ApiClient? platformApiClient;
 
   /// Mengambil seluruh daftar menu secara sinkron dari cache repository.
   List<Item> getCachedItems() => _items;
 
   /// Mengambil daftar menu secara asinkron.
   Future<List<Item>> fetchItems() async {
-    await Future<void>.delayed(const Duration(seconds: 2));
+    if (platformApiClient == null) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      return _items;
+    }
+
+    final raw = await platformApiClient!.get('/menus');
+    if (raw is! List) {
+      throw const FormatException('Format daftar menu tidak valid.');
+    }
+
+    final items = raw
+        .whereType<Map>()
+        .map((json) => Item.fromJson(Map<String, dynamic>.from(json)))
+        .where((item) => item.id.isNotEmpty)
+        .toList(growable: false);
+    _items = List<Item>.unmodifiable(items);
     return _items;
   }
 
@@ -102,5 +115,42 @@ class ItemRepository {
     return all
         .where((item) => item.merchantName.toLowerCase() == target)
         .toList();
+  }
+
+  /// Mengambil nama kategori menu dari API Platform.
+  Future<List<String>> fetchCategories() async {
+    if (platformApiClient == null) {
+      return const ['Paket Masak', 'Segar', 'Lauk Instan', 'Hemat Kos'];
+    }
+
+    final raw = await platformApiClient!.get('/categories');
+    if (raw is! List) {
+      throw const FormatException('Format daftar kategori tidak valid.');
+    }
+
+    return raw
+        .whereType<Map>()
+        .map((json) => json['name']?.toString().trim() ?? '')
+        .where((name) => name.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  Future<Item?> fetchItemById(String id) async {
+    final trimmedId = id.trim();
+    if (trimmedId.isEmpty) return null;
+
+    if (platformApiClient == null) {
+      for (final item in _items) {
+        if (item.id == trimmedId) return item;
+      }
+      return null;
+    }
+
+    final raw = await platformApiClient!.get('/menus/$trimmedId');
+    if (raw == null) return null;
+    if (raw is! Map) {
+      throw const FormatException('Format detail menu tidak valid.');
+    }
+    return Item.fromJson(Map<String, dynamic>.from(raw));
   }
 }

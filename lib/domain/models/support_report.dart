@@ -6,6 +6,9 @@ class SupportReport {
     required this.title,
     required this.description,
     required this.status,
+    this.adminReply,
+    this.repliedAt,
+    this.createdAt,
   });
 
   final String id;
@@ -13,4 +16,7 @@ class SupportReport {
   final String title;
   final String description;
   final String status;
+  final String? adminReply;
+  final DateTime? repliedAt;
+  final DateTime? createdAt;
 }

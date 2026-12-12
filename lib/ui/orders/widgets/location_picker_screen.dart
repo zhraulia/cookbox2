@@ -7,6 +7,7 @@ import '../../../domain/models/delivery_location.dart';
 import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/location_picker_viewmodel.dart';
 
@@ -42,9 +43,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     if (!mounted) return;
     final warning = viewModel.gpsFallbackWarning;
     if (warning != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(warning)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(warning)));
     }
   }
 
@@ -83,9 +83,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     final viewModel = context.watch<LocationPickerViewModel>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pilih Lokasi Pengantaran'),
-        backgroundColor: AppColors.surface,
+      appBar: const AppTopHeader(
+        title: 'Pilih Lokasi Pengantaran',
+        showBackButton: true,
       ),
       body: viewModel.isLoadingInitialLocation
           ? const Center(child: LoadingView(message: 'Menyiapkan peta...'))
@@ -136,8 +136,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                         Card(
                           elevation: 3,
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppSpacing.radius),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radius,
+                            ),
                           ),
                           child: TextField(
                             controller: _searchController,
@@ -172,8 +173,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                             elevation: 4,
                             margin: const EdgeInsets.only(top: 4),
                             shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppSpacing.radius),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.radius,
+                              ),
                             ),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxHeight: 220),
@@ -191,43 +193,41 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                                       ),
                                     )
                                   : viewModel.searchResults.isEmpty
-                                      ? const Padding(
-                                          padding:
-                                              EdgeInsets.all(AppSpacing.page),
-                                          child: EmptyView(
-                                            message: 'Tempat tidak ditemukan',
-                                            icon: Icons.search_off_rounded,
+                                  ? const Padding(
+                                      padding: EdgeInsets.all(AppSpacing.page),
+                                      child: EmptyView(
+                                        message: 'Tempat tidak ditemukan',
+                                        icon: Icons.search_off_rounded,
+                                      ),
+                                    )
+                                  : ListView.separated(
+                                      shrinkWrap: true,
+                                      padding: EdgeInsets.zero,
+                                      itemCount: viewModel.searchResults.length,
+                                      separatorBuilder: (_, _) =>
+                                          const Divider(height: 1),
+                                      itemBuilder: (context, index) {
+                                        final item =
+                                            viewModel.searchResults[index];
+                                        return ListTile(
+                                          dense: true,
+                                          leading: const Icon(
+                                            Icons.location_on_outlined,
+                                            color: AppColors.primary,
                                           ),
-                                        )
-                                      : ListView.separated(
-                                          shrinkWrap: true,
-                                          padding: EdgeInsets.zero,
-                                          itemCount:
-                                              viewModel.searchResults.length,
-                                          separatorBuilder: (_, _) =>
-                                              const Divider(height: 1),
-                                          itemBuilder: (context, index) {
-                                            final item =
-                                                viewModel.searchResults[index];
-                                            return ListTile(
-                                              dense: true,
-                                              leading: const Icon(
-                                                Icons.location_on_outlined,
-                                                color: AppColors.primary,
-                                              ),
-                                              title: Text(
-                                                item.address,
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyLarge,
-                                              ),
-                                              onTap: () =>
-                                                  _onSelectSearchResult(item),
-                                            );
-                                          },
-                                        ),
+                                          title: Text(
+                                            item.address,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyLarge,
+                                          ),
+                                          onTap: () =>
+                                              _onSelectSearchResult(item),
+                                        );
+                                      },
+                                    ),
                             ),
                           ),
                       ],
@@ -307,8 +307,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                                 AppSpacing.buttonHeight,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppSpacing.radius),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radius,
+                                ),
                               ),
                             ),
                             child: const Text('Pilih Lokasi Ini'),

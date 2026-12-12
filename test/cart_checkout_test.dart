@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:nama_project/config/dependencies.dart';
+import 'package:nama_project/data/model/cart_api_model.dart';
 import 'package:nama_project/data/repositories/cart_repository.dart';
 import 'package:nama_project/data/repositories/order_repository.dart';
 import 'package:nama_project/domain/models/item.dart';
@@ -32,6 +33,26 @@ const _otherItem = Item(
   category: 'Segar',
   price: 8000,
 );
+
+CartItemApiModel _apiModelFor(Item item) => CartItemApiModel(
+  menuId: item.id,
+  umkmId: item.merchantName == 'Dapur Uji' ? '1' : '2',
+  title: item.title,
+  subtitle: item.subtitle,
+  merchantName: item.merchantName,
+  imageUrl: item.imageUrl,
+  price: item.price ?? 0,
+  quantity: 1,
+);
+
+CartViewModel _cartWithCatalog(List<Item> items) {
+  final cartApi = FakeCartApiService(
+    menuCatalog: items.map(_apiModelFor).toList(),
+  );
+  return CartViewModel(
+    cartRepository: CartRepository(apiService: cartApi),
+  );
+}
 
 Future<void> _checkoutPickupWithQris(
   WidgetTester tester,
@@ -77,42 +98,83 @@ Future<void> _checkoutPickupWithQris(
 }
 
 void main() {
-  test('CartViewModel adds, changes, and removes quantities', () {
-    final cart = CartViewModel(cartRepository: CartRepository());
+  test('memuat keranjang kosong dari server', () async {
+    final service = FakeCartApiService();
+    final cart = CartViewModel(
+      cartRepository: CartRepository(apiService: service),
+    );
 
-    cart.addItem(_testItem);
-    cart.addItem(_testItem);
-    expect(cart.totalQuantity, 2);
-    expect(cart.subtotalPrice, 36000);
-    expect(() => cart.items.clear(), throwsUnsupportedError);
+    await cart.loadCart();
 
-    cart.decreaseQuantity(_testItem.id);
-    cart.decreaseQuantity(_testItem.id);
-    expect(cart.totalQuantity, 1);
-
-    cart.increaseQuantity(_testItem.id);
-    expect(cart.totalQuantity, 2);
-    cart.removeItem(_testItem.id);
+    expect(service.fetchCartCalls, 1);
     expect(cart.items, isEmpty);
   });
 
-  test('clearMerchant hanya menghapus item milik satu UMKM', () {
-    final cart = CartViewModel(cartRepository: CartRepository())
-      ..addItem(_testItem)
-      ..addItem(_otherItem);
+  test('menambah item keranjang melalui service', () async {
+    final cart = _cartWithCatalog([_testItem]);
+
+    await cart.addItem(_testItem);
+    expect(cart.items.single.quantity, 1);
+    expect(cart.items.single.item.id, _testItem.id);
+  });
+
+  test('menambah item yang sama menaikkan jumlahnya', () async {
+    final cart = _cartWithCatalog([_testItem]);
+
+    await cart.addItem(_testItem);
+    await cart.addItem(_testItem);
+
+    expect(cart.totalQuantity, 2);
+    expect(cart.subtotalPrice, 36000);
+    expect(() => cart.items.clear(), throwsUnsupportedError);
+  });
+
+  test('mengubah jumlah item lewat service', () async {
+    final service = FakeCartApiService(
+      initialItems: [_apiModelFor(_testItem).copyWith(quantity: 2)],
+    );
+    final cart = CartViewModel(
+      cartRepository: CartRepository(apiService: service),
+    );
+    await cart.loadCart();
+
+    await cart.decreaseQuantity(_testItem.id);
+    await cart.increaseQuantity(_testItem.id);
+    expect(service.updateQuantityCalls, 2);
+    expect(cart.items.single.quantity, 2);
+  });
+
+  test('menghapus item keranjang melalui service', () async {
+    final service = FakeCartApiService(
+      initialItems: [_apiModelFor(_testItem)],
+    );
+    final cart = CartViewModel(
+      cartRepository: CartRepository(apiService: service),
+    );
+    await cart.loadCart();
+
+    await cart.removeItem(_testItem.id);
+    expect(service.deletedMenuIds, [_testItem.id]);
+    expect(cart.items, isEmpty);
+  });
+
+  test('clearMerchant hanya menghapus item milik satu UMKM', () async {
+    final cart = _cartWithCatalog([_testItem, _otherItem]);
+    await cart.addItem(_testItem);
+    await cart.addItem(_otherItem);
 
     expect(cart.itemsFor('Dapur Uji').length, 1);
     expect(cart.subtotalFor('Toko Lain'), 8000);
 
-    cart.clearMerchant('Dapur Uji');
+    await cart.clearMerchant('Dapur Uji');
 
     expect(cart.itemsFor('Dapur Uji'), isEmpty);
     expect(cart.itemsFor('Toko Lain').length, 1);
   });
 
   testWidgets('checkout confirms an order and clears the cart', (tester) async {
-    final cart = CartViewModel(cartRepository: CartRepository())
-      ..addItem(_testItem);
+    final cart = _cartWithCatalog([_testItem]);
+    await cart.addItem(_testItem);
 
     await _checkoutPickupWithQris(tester, cart, 'Dapur Uji');
 
@@ -125,15 +187,21 @@ void main() {
   testWidgets('checkout hanya menghapus item UMKM yang dicheckout', (
     tester,
   ) async {
-    final cart = CartViewModel(cartRepository: CartRepository())
-      ..addItem(_testItem)
-      ..addItem(_otherItem);
+    final service = FakeCartApiService(
+      menuCatalog: [_apiModelFor(_testItem), _apiModelFor(_otherItem)],
+    );
+    final cart = CartViewModel(
+      cartRepository: CartRepository(apiService: service),
+    );
+    await cart.addItem(_testItem);
+    await cart.addItem(_otherItem);
 
     await _checkoutPickupWithQris(tester, cart, 'Dapur Uji');
 
     expect(find.text('Pesanan Berhasil Dibuat!'), findsOneWidget);
     expect(cart.itemsFor('Dapur Uji'), isEmpty);
     expect(cart.itemsFor('Toko Lain').length, 1);
+    expect(service.deletedMenuIds, [_testItem.id]);
   });
 
   testWidgets('empty cart shows empty view without checkout form', (

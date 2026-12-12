@@ -7,6 +7,7 @@ import '../../../domain/models/app_notification.dart';
 import '../../core/notification_coordinator.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/notification_viewmodel.dart';
 
@@ -74,14 +75,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.ink,
-        title: const Text(
-          'Notifikasi',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-        ),
-        actions: [
+      appBar: AppTopHeader(
+        title: 'Notifikasi',
+        showBackButton: true,
+        extraActions: [
           if (unreadCount > 0)
             TextButton(
               onPressed: _onMarkAllRead,
