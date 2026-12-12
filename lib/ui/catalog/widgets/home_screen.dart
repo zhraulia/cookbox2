@@ -76,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    for (final category in HomeViewModel.filterCategories)
+                    for (final category in viewModel.filterCategories)
                       FilterChip(
                         label: Text(category),
                         selected: draftSelection.contains(category),
@@ -187,7 +187,11 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final contentWidth = constraints.maxWidth > 600 ? 460.0 : null;
+            final contentWidth = constraints.maxWidth > 1000
+                ? constraints.maxWidth
+                : constraints.maxWidth > 600
+                ? 460.0
+                : null;
             return Center(
               child: SizedBox(
                 width: contentWidth,
@@ -413,6 +417,12 @@ class _HomeHeader extends StatelessWidget {
         _HeaderAction(
           icon: Icons.shopping_bag_outlined,
           onTap: () => Navigator.pushNamed(context, AppRoutes.cart),
+        ),
+        const SizedBox(width: 8),
+        _HeaderAction(
+          icon: Icons.person_outline_rounded,
+          tooltip: 'Profil Saya',
+          onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
         ),
         const SizedBox(width: 8),
         const NotificationBellButton(),
@@ -706,8 +716,9 @@ class _PopularMenuGrid extends StatelessWidget {
                             height: 30,
                           ),
                           padding: EdgeInsets.zero,
-                          onPressed: () =>
-                              context.read<FavoritesViewModel>().toggle(item.id),
+                          onPressed: () => context
+                              .read<FavoritesViewModel>()
+                              .toggle(item.id),
                           icon: Icon(
                             context.watch<FavoritesViewModel>().isFavorite(
                                   item.id,

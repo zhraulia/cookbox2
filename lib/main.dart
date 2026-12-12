@@ -26,7 +26,10 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      providers: buildAppProviders(),
+      providers: buildAppProviders(
+        useRemoteCatalog: true,
+        useRemoteFavorites: true,
+      ),
       child: const _CookBoxApp(),
     );
   }

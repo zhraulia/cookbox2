@@ -68,6 +68,8 @@ List<SingleChildWidget> buildAppProviders({
   CartViewModel? cartViewModel,
   OrderStatusViewModel? orderStatusViewModel,
   NotificationViewModel? notificationViewModel,
+  bool useRemoteCatalog = false,
+  bool useRemoteFavorites = false,
   GlobalKey<NavigatorState>? navigatorKey,
   GlobalKey<ScaffoldMessengerState>? messengerKey,
 }) {
@@ -139,9 +141,21 @@ List<SingleChildWidget> buildAppProviders({
             deviceApiService: context.read<DeviceApiService>(),
           ),
     ),
-    Provider<ItemRepository>(create: (_) => itemRepository ?? ItemRepository()),
+    Provider<ItemRepository>(
+      create: (context) =>
+          itemRepository ??
+          ItemRepository(
+            platformApiClient: useRemoteCatalog
+                ? context.read<PlatformApiClient>()
+                : null,
+          ),
+    ),
     Provider<FavoritesRepository>(
-      create: (_) => favoritesRepository ?? FavoritesRepository(),
+      create: (context) =>
+          favoritesRepository ??
+          FavoritesRepository(
+            apiClient: useRemoteFavorites ? context.read<ApiClient>() : null,
+          ),
     ),
     Provider<CartRepository>(create: (_) => cartRepository ?? CartRepository()),
     Provider<OrderRepository>(
@@ -224,6 +238,7 @@ List<SingleChildWidget> buildAppProviders({
         authRepository: context.read<AuthRepository>(),
         notificationViewModel: context.read<NotificationViewModel>(),
         umkmRepository: context.read<UmkmRepository>(),
+        itemRepository: context.read<ItemRepository>(),
         navigatorKey: navigatorKey,
         messengerKey: messengerKey,
       ),

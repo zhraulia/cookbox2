@@ -12,7 +12,7 @@ class HomeViewModel extends ChangeNotifier {
     loadItemsCommand = Command0<List<Item>>(_loadItems);
   }
 
-  static const List<String> filterCategories = [
+  static const List<String> defaultFilterCategories = [
     'Paket Masak',
     'Segar',
     'Lauk Instan',
@@ -24,17 +24,20 @@ class HomeViewModel extends ChangeNotifier {
   late final Command0<List<Item>> loadItemsCommand;
 
   List<Item> _items = [];
+  List<String> _filterCategories = defaultFilterCategories;
   String _searchQuery = '';
   Set<String> _selectedCategories = {};
   String _errorMessage = '';
   bool _hasLoadedOnce = false;
 
-  bool get isLoading => loadItemsCommand.running || (!_hasLoadedOnce && _errorMessage.isEmpty);
+  bool get isLoading =>
+      loadItemsCommand.running || (!_hasLoadedOnce && _errorMessage.isEmpty);
   bool get hasError => _errorMessage.isNotEmpty && !loadItemsCommand.running;
   String get errorMessage => _errorMessage;
   String get searchQuery => _searchQuery;
   Set<String> get selectedCategories => Set.unmodifiable(_selectedCategories);
   List<Item> get items => List.unmodifiable(_items);
+  List<String> get filterCategories => List.unmodifiable(_filterCategories);
 
   /// Daftar menu hasil penyaringan berdasarkan query pencarian dan kategori terpilih.
   List<Item> get filteredItems {
@@ -69,8 +72,16 @@ class HomeViewModel extends ChangeNotifier {
     _errorMessage = '';
     notifyListeners();
     try {
-      final data = await _itemRepository.fetchItems();
+      final results = await Future.wait([
+        _itemRepository.fetchItems(),
+        _itemRepository.fetchCategories(),
+      ]);
+      final data = results[0] as List<Item>;
+      final categories = results[1] as List<String>;
       _items = data;
+      _filterCategories = categories.isEmpty
+          ? defaultFilterCategories
+          : categories;
       _hasLoadedOnce = true;
       return Result.ok(data);
     } catch (e) {
