@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../domain/models/cart_item.dart';
 import '../../../routing/app_routes.dart';
+import '../../../utils/error_message.dart';
 import '../../../utils/formatters.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
@@ -49,15 +50,37 @@ class CartScreen extends StatelessWidget {
                         arguments: entry.key,
                       );
                     },
-                    onRemove: (itemId) =>
-                        context.read<CartViewModel>().removeItem(itemId),
-                    onDecrease: (itemId) =>
-                        context.read<CartViewModel>().decreaseQuantity(itemId),
-                    onIncrease: (itemId) =>
-                        context.read<CartViewModel>().increaseQuantity(itemId),
+                    onRemove: (itemId) => _runCartAction(
+                      context,
+                      () => context.read<CartViewModel>().removeItem(itemId),
+                    ),
+                    onDecrease: (itemId) => _runCartAction(
+                      context,
+                      () =>
+                          context.read<CartViewModel>().decreaseQuantity(itemId),
+                    ),
+                    onIncrease: (itemId) => _runCartAction(
+                      context,
+                      () =>
+                          context.read<CartViewModel>().increaseQuantity(itemId),
+                    ),
                   ),
               ],
             ),
+    );
+  }
+}
+
+Future<void> _runCartAction(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+  } on Exception catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(errorMessageOf(error))),
     );
   }
 }
