@@ -12,6 +12,7 @@ import 'package:nama_project/data/services/fcm_service.dart';
 import 'package:nama_project/data/services/notification_api_service.dart';
 import 'package:nama_project/data/services/order_api_service.dart';
 import 'package:nama_project/data/services/token_storage.dart';
+import 'package:nama_project/domain/models/review.dart';
 
 /// Penyimpanan token in-memory untuk pengujian tanpa SharedPreferences.
 class FakeTokenStorage extends TokenStorage {
@@ -179,6 +180,81 @@ class FakeOrderApiService extends OrderApiService {
       total: 18000,
       createdAt: DateTime(2026, 12, 11, 10),
       status: 'dikemas',
+    );
+  }
+
+  @override
+  Future<ReviewApiModel> createReview(
+    String kode, {
+    required int rating,
+    required String comment,
+    ReviewPhotoUpload? photo,
+  }) async {
+    final review = ReviewApiModel(
+      id: 'REV-$kode',
+      rating: rating,
+      comment: comment,
+      photoUrl: photo != null ? '/uploads/reviews/${photo.fileName}' : null,
+      createdAt: DateTime(2026, 12, 12, 10),
+    );
+    _updateOrderReview(kode, review);
+    return review;
+  }
+
+  @override
+  Future<ReviewApiModel> updateReview(
+    String kode, {
+    required int rating,
+    required String comment,
+    ReviewPhotoUpload? photo,
+    bool removePhoto = false,
+  }) async {
+    final existing = _findOrder(kode)?.review;
+    final nextPhotoUrl = photo != null
+        ? '/uploads/reviews/${photo.fileName}'
+        : (removePhoto ? null : existing?.photoUrl);
+    final review = ReviewApiModel(
+      id: existing?.id ?? 'REV-$kode',
+      rating: rating,
+      comment: comment,
+      photoUrl: nextPhotoUrl,
+      createdAt: existing?.createdAt ?? DateTime(2026, 12, 12, 10),
+    );
+    _updateOrderReview(kode, review);
+    return review;
+  }
+
+  @override
+  Future<void> deleteReview(String kode) async {
+    _updateOrderReview(kode, null);
+  }
+
+  OrderApiModel? _findOrder(String kode) {
+    for (final order in _orders) {
+      if (order.id == kode) return order;
+    }
+    return null;
+  }
+
+  void _updateOrderReview(String kode, ReviewApiModel? review) {
+    final idx = _orders.indexWhere((o) => o.id == kode);
+    if (idx == -1) return;
+    final old = _orders[idx];
+    _orders[idx] = OrderApiModel(
+      id: old.id,
+      items: old.items,
+      deliveryMethod: old.deliveryMethod,
+      deliveryAddress: old.deliveryAddress,
+      paymentMethod: old.paymentMethod,
+      paymentStatus: old.paymentStatus,
+      subtotal: old.subtotal,
+      deliveryFee: old.deliveryFee,
+      total: old.total,
+      createdAt: old.createdAt,
+      status: old.status,
+      review: review,
+      deliveryLatitude: old.deliveryLatitude,
+      deliveryLongitude: old.deliveryLongitude,
     );
   }
 }

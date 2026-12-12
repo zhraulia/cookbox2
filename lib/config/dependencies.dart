@@ -70,6 +70,7 @@ List<SingleChildWidget> buildAppProviders({
   NotificationViewModel? notificationViewModel,
   bool useRemoteCatalog = false,
   bool useRemoteFavorites = false,
+  bool includeSeedOrders = false,
   GlobalKey<NavigatorState>? navigatorKey,
   GlobalKey<ScaffoldMessengerState>? messengerKey,
 }) {
@@ -161,7 +162,10 @@ List<SingleChildWidget> buildAppProviders({
     Provider<OrderRepository>(
       create: (context) =>
           orderRepository ??
-          OrderRepository(apiService: context.read<OrderApiService>()),
+          OrderRepository(
+            apiService: context.read<OrderApiService>(),
+            includeSeedOrders: includeSeedOrders,
+          ),
     ),
     Provider<UmkmRepository>(create: (_) => umkmRepository ?? UmkmRepository()),
     Provider<PromoRepository>(
@@ -215,8 +219,10 @@ List<SingleChildWidget> buildAppProviders({
       )
     else
       ChangeNotifierProvider<OrderStatusViewModel>(
-        create: (context) =>
-            OrderStatusViewModel(orderRepository: context.read<OrderRepository>()),
+        create: (context) => OrderStatusViewModel(
+          orderRepository: context.read<OrderRepository>(),
+          itemRepository: context.read<ItemRepository>(),
+        ),
       ),
     if (notificationViewModel != null)
       ChangeNotifierProvider<NotificationViewModel>.value(
@@ -237,6 +243,7 @@ List<SingleChildWidget> buildAppProviders({
         fcmService: context.read<FcmService>(),
         authRepository: context.read<AuthRepository>(),
         notificationViewModel: context.read<NotificationViewModel>(),
+        orderStatusViewModel: context.read<OrderStatusViewModel>(),
         umkmRepository: context.read<UmkmRepository>(),
         itemRepository: context.read<ItemRepository>(),
         navigatorKey: navigatorKey,

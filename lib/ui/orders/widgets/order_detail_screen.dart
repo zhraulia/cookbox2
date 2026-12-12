@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../config/api_config.dart';
 import '../../../domain/models/order.dart';
+import '../../../domain/models/review.dart';
+import '../../../routing/app_routes.dart';
+import '../../../utils/error_message.dart';
 import '../../../utils/formatters.dart';
 import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
@@ -9,6 +13,7 @@ import '../../core/themes/app_spacing.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/order_detail_viewmodel.dart';
 import '../view_models/order_status_viewmodel.dart';
+import 'review_photo_preview.dart';
 
 /// Layar detail satu pesanan yang membaca data dari [OrderDetailViewModel].
 class OrderDetailScreen extends StatefulWidget {
@@ -42,6 +47,59 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     } else if (result is Error<Order>) {
       final msg = result.error.toString().replaceFirst('Exception: ', '');
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
+
+  Future<void> _openReviewScreen(Order order) async {
+    final savedReview = await Navigator.pushNamed<Review>(
+      context,
+      AppRoutes.review,
+      arguments: order,
+    );
+    if (!mounted || savedReview == null) return;
+
+    context.read<OrderDetailViewModel>().setReview(savedReview);
+    context.read<OrderStatusViewModel>().syncFromRepository();
+  }
+
+  Future<void> _confirmDeleteReview() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Hapus Ulasan?'),
+        content: const Text('Apakah Anda yakin ingin menghapus ulasan ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    final viewModel = context.read<OrderDetailViewModel>();
+    await viewModel.deleteReviewCommand.execute();
+    if (!mounted) return;
+
+    final result = viewModel.deleteReviewCommand.result;
+    if (result is Ok<void>) {
+      context.read<OrderStatusViewModel>().syncFromRepository();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ulasan berhasil dihapus.')),
+      );
+    } else if (result is Error<void>) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessageOf(result.error)),
+          backgroundColor: AppColors.error,
+        ),
+      );
     }
   }
 
@@ -102,8 +160,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
     final order = viewModel.order!;
     final isPaid = order.paymentStatus == 'paid';
-    final canPayNow =
-        !isPaid && order.paymentMethod != 'Tunai Saat Terima/COD';
+    final canPayNow = !isPaid && order.paymentMethod != 'Tunai Saat Terima/COD';
+    final review = order.review;
+    final hasReviewPhoto =
+        review != null && ApiConfig.resolveMediaUrl(review.photoUrl) != null;
 
     return RefreshIndicator(
       onRefresh: viewModel.loadOrderCommand.execute,
@@ -309,33 +369,108 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ],
             ),
           ),
-          if (order.review != null) ...[
+          if (review != null) ...[
             const SizedBox(height: AppSpacing.field),
             _SectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Ulasan Anda',
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: viewModel.isDeletingReview
+                            ? null
+                            : () => _openReviewScreen(order),
+                        child: const Text('Ubah'),
+                      ),
+                      TextButton(
+                        onPressed: viewModel.isDeletingReview
+                            ? null
+                            : _confirmDeleteReview,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                        ),
+                        child: const Text('Hapus'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      for (var i = 0; i < 5; i++)
+                        Icon(
+                          i < review.rating
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          color: AppColors.star,
+                          size: 18,
+                        ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Rating: ${review.rating}/5',
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (review.comment.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      review.comment,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                  if (hasReviewPhoto) ...[
+                    const SizedBox(height: 12),
+                    ReviewPhotoPreview(photoUrl: review.photoUrl!),
+                  ],
+                ],
+              ),
+            ),
+          ] else if (order.status == OrderStatus.selesai) ...[
+            const SizedBox(height: AppSpacing.field),
+            _SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   const Text(
-                    'Ulasan Anda',
+                    'Pesanan sudah selesai',
                     style: TextStyle(
                       color: AppColors.ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Rating: ${order.review!.rating}/5',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
                   const SizedBox(height: 4),
-                  Text(
-                    order.review!.comment,
-                    style: const TextStyle(color: AppColors.ink, fontSize: 13),
+                  const Text(
+                    'Bagikan penilaian dan foto masakanmu untuk membantu pembeli lain.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.rate_review_outlined, size: 18),
+                    label: const Text('Beri Ulasan'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                    ),
+                    onPressed: () => _openReviewScreen(order),
                   ),
                 ],
               ),

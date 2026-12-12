@@ -11,6 +11,7 @@ import '../../data/services/fcm_service.dart';
 import '../../routing/app_routes.dart';
 import '../auth/view_models/login_viewmodel.dart';
 import '../notifications/view_models/notification_viewmodel.dart';
+import '../orders/view_models/order_status_viewmodel.dart';
 
 /// Koordinator notifikasi pada lapisan UI (memisahkan navigasi & SnackBar
 /// keluar dari lapisan Service).
@@ -19,6 +20,7 @@ class NotificationCoordinator {
     required this._fcmService,
     required this._authRepository,
     required this._notificationViewModel,
+    this._orderStatusViewModel,
     this._umkmRepository,
     this._itemRepository,
     GlobalKey<NavigatorState>? navigatorKey,
@@ -29,6 +31,7 @@ class NotificationCoordinator {
   final FcmService _fcmService;
   final AuthRepository _authRepository;
   final NotificationViewModel _notificationViewModel;
+  final OrderStatusViewModel? _orderStatusViewModel;
   final UmkmRepository? _umkmRepository;
   final ItemRepository? _itemRepository;
 
@@ -238,8 +241,26 @@ class NotificationCoordinator {
     }
   }
 
+  /// Tipe notifikasi FCM yang memicu auto-refresh daftar pesanan di foreground.
+  static const Set<String> orderRefreshTypes = {
+    'order_status',
+    'order_confirmed',
+    'payment',
+  };
+
+  /// Menangani pesan FCM yang tiba saat aplikasi berada di foreground.
+  @visibleForTesting
+  void handleForegroundMessage(RemoteMessage message) {
+    _handleForegroundMessage(message);
+  }
+
   void _handleForegroundMessage(RemoteMessage message) {
     unawaited(_notificationViewModel.refreshUnreadCount());
+
+    final type = message.data['type']?.toString() ?? '';
+    if (orderRefreshTypes.contains(type) && _orderStatusViewModel != null) {
+      unawaited(_orderStatusViewModel.refreshOrdersFromNotification());
+    }
 
     final title =
         message.notification?.title ??

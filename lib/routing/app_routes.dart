@@ -226,6 +226,7 @@ class AppRoutes {
               create: (context) => OrderDetailViewModel(
                 orderCode: orderCode,
                 orderRepository: context.read<OrderRepository>(),
+                itemRepository: context.read<ItemRepository>(),
               ),
               child: const OrderDetailScreen(),
             ),
@@ -297,7 +298,10 @@ class AppRoutes {
         if (args is Order) {
           return MaterialPageRoute<Review>(
             builder: (_) => ChangeNotifierProvider<ReviewViewModel>(
-              create: (_) => ReviewViewModel(order: args),
+              create: (context) => ReviewViewModel(
+                order: args,
+                orderRepository: context.read<OrderRepository>(),
+              ),
               child: const ReviewScreen(),
             ),
             settings: settings,

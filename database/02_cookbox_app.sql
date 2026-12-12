@@ -83,15 +83,16 @@ CREATE TABLE order_items (
     CONSTRAINT fk_oi_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Model Review: id, rating, comment, createdAt. Di Flutter ulasan
--- menempel pada Order (1 pesanan = maksimal 1 ulasan), maka order_id UNIQUE.
--- Panjang komentar (10-200 karakter) divalidasi di aplikasi dan API.
+-- Model Review: id, rating, comment (opsional), photoUrl (opsional), createdAt.
+-- Di Flutter ulasan menempel pada Order (1 pesanan = maksimal 1 ulasan), maka
+-- order_id UNIQUE. Panjang komentar (maksimal 500 karakter) divalidasi di API.
 CREATE TABLE reviews (
     id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     order_id    BIGINT UNSIGNED NOT NULL UNIQUE,
     user_id     BIGINT UNSIGNED NOT NULL,
     rating      TINYINT UNSIGNED NOT NULL,
     comment     TEXT NOT NULL,
+    photo_url   VARCHAR(500) NULL,
     created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT chk_rating CHECK (rating BETWEEN 1 AND 5),
