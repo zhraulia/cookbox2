@@ -69,14 +69,12 @@ class Validators {
   }
 
   static String? reviewComment(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Ulasan wajib diisi';
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return null;
     }
-    if (value.trim().length < 10) {
-      return 'Ulasan minimal 10 karakter';
-    }
-    if (value.trim().length > 200) {
-      return 'Ulasan maksimal 200 karakter';
+    if (trimmed.length > 500) {
+      return 'Ulasan maksimal 500 karakter';
     }
     return null;
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -58,6 +59,65 @@ class ApiClient {
 
   Future<dynamic> delete(String path, {Map<String, dynamic>? body}) =>
       _send('DELETE', path, body: body);
+
+  /// Mengirim request `multipart/form-data` (misalnya unggah foto ulasan)
+  /// menggunakan byte memori agar kompatibel di HP Android/iOS dan Web Chrome.
+  Future<dynamic> sendMultipart(
+    String method,
+    String path, {
+    required Map<String, String> fields,
+    String? fileFieldName,
+    Uint8List? fileBytes,
+    String? fileName,
+  }) async {
+    final uri = Uri.parse('$_baseUrl$path');
+    final request = http.MultipartRequest(method, uri);
+    request.headers['Accept'] = 'application/json';
+
+    final token = await _tokenStorage.readToken();
+    if (token != null && token.isNotEmpty) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+
+    request.fields.addAll(fields);
+    if (fileFieldName != null && fileBytes != null && fileName != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          fileFieldName,
+          fileBytes,
+          filename: fileName,
+        ),
+      );
+    }
+
+    final http.Response response;
+    try {
+      final streamed = await _httpClient.send(request).timeout(_timeout);
+      response = await http.Response.fromStream(streamed).timeout(_timeout);
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Koneksi ke server habis waktu. Coba lagi.',
+      );
+    } on SocketException {
+      throw const ApiException(
+        statusCode: 0,
+        code: 'NETWORK_ERROR',
+        message:
+            'Tidak dapat terhubung ke server. Pastikan server menyala dan koneksi lancar.',
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        statusCode: 0,
+        code: 'NETWORK_ERROR',
+        message:
+            'Tidak dapat terhubung ke server. Pastikan server menyala dan koneksi lancar.',
+      );
+    }
+
+    return _decodeResponse(response);
+  }
 
   Future<dynamic> _send(
     String method,
@@ -129,6 +189,10 @@ class ApiClient {
       );
     }
 
+    return _decodeResponse(response);
+  }
+
+  dynamic _decodeResponse(http.Response response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw _parseErrorResponse(response);
     }

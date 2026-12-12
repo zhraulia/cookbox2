@@ -1,15 +1,24 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../config/api_config.dart';
 import '../../../domain/models/order.dart';
 import '../../../domain/models/review.dart';
 import '../../../routing/app_routes.dart';
+import '../../../utils/error_message.dart';
+import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
+import '../../core/widgets/app_bottom_navigation.dart';
 import '../../core/widgets/cookbox_logo.dart';
+import '../../core/widgets/notification_bell_button.dart';
 import '../../core/widgets/state_views.dart';
+import '../../notifications/view_models/notification_viewmodel.dart';
 import '../view_models/cart_viewmodel.dart';
 import '../view_models/order_status_viewmodel.dart';
+import 'review_photo_preview.dart';
 
 /// Halaman Status Pesanan (Pesanan Saya) dengan 4 tab: Semua, Dikemas, Dikirim, Selesai.
 class OrderStatusScreen extends StatefulWidget {
@@ -26,7 +35,25 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<OrderStatusViewModel>().loadOrders(forceReload: true);
+      unawaited(context.read<NotificationViewModel>().refreshUnreadCount());
     });
+  }
+
+  Future<void> _refreshOrders() async {
+    await context.read<OrderStatusViewModel>().loadOrders(forceReload: true);
+    if (!mounted) return;
+    unawaited(context.read<NotificationViewModel>().refreshUnreadCount());
+  }
+
+  /// Membuka layar detail pesanan untuk kode pesanan terpilih.
+  Future<void> _openOrderDetail(Order order) async {
+    await Navigator.pushNamed(
+      context,
+      AppRoutes.orderDetail,
+      arguments: order.id,
+    );
+    if (!mounted) return;
+    context.read<OrderStatusViewModel>().syncFromRepository();
   }
 
   /// Membuka layar ulasan untuk pesanan yang telah selesai.
@@ -38,23 +65,30 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
     );
 
     if (!mounted || newReview == null) return;
-    context.read<OrderStatusViewModel>().addReview(order.id, newReview);
+    final viewModel = context.read<OrderStatusViewModel>();
+    viewModel.syncFromRepository();
+    final updatedOrder = viewModel.orders.where((o) => o.id == order.id);
+    if (updatedOrder.isNotEmpty && updatedOrder.first.review == null) {
+      viewModel.addReview(order.id, newReview);
+    }
   }
 
-  /// Menampilkan lembar aksi detail ulasan pengguna (Fitur D opsional: edit/hapus).
+  /// Menampilkan lembar aksi detail ulasan pengguna (termasuk foto, edit, & hapus).
   void _showReviewDetailsSheet(Order order) {
     final review = order.review;
     if (review == null) return;
+    final hasPhoto = ApiConfig.resolveMediaUrl(review.photoUrl) != null;
 
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (bottomSheetContext) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.page),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -113,24 +147,32 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardBackground,
-                    borderRadius: BorderRadius.circular(AppSpacing.compactRadius),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Text(
-                    review.comment,
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 13,
-                      height: 1.4,
+                if (review.comment.trim().isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBackground,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.compactRadius,
+                      ),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Text(
+                      review.comment,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
                     ),
                   ),
-                ),
+                ],
+                if (hasPhoto) ...[
+                  const SizedBox(height: 12),
+                  ReviewPhotoPreview(photoUrl: review.photoUrl!),
+                ],
                 const SizedBox(height: 20),
                 Row(
                   children: [
@@ -142,46 +184,14 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                           foregroundColor: AppColors.error,
                           side: const BorderSide(color: AppColors.error),
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppSpacing.radius),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radius,
+                            ),
                           ),
                         ),
                         onPressed: () async {
                           Navigator.pop(bottomSheetContext);
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (dialogCtx) => AlertDialog(
-                              title: const Text('Hapus Ulasan?'),
-                              content: const Text(
-                                'Apakah Anda yakin ingin menghapus ulasan ini?',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(dialogCtx, false),
-                                  child: const Text('Batal'),
-                                ),
-                                FilledButton(
-                                  onPressed: () => Navigator.pop(dialogCtx, true),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.error,
-                                  ),
-                                  child: const Text('Hapus'),
-                                ),
-                              ],
-                            ),
-                          );
-
-                          if (confirm == true && mounted) {
-                            context.read<OrderStatusViewModel>().removeReview(
-                              order.id,
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Ulasan berhasil dihapus'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          }
+                          await _confirmAndDeleteReview(order);
                         },
                       ),
                     ),
@@ -193,8 +203,9 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppSpacing.radius),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radius,
+                            ),
                           ),
                         ),
                         onPressed: () {
@@ -211,6 +222,50 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
         );
       },
     );
+  }
+
+  Future<void> _confirmAndDeleteReview(Order order) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Hapus Ulasan?'),
+        content: const Text('Apakah Anda yakin ingin menghapus ulasan ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    final viewModel = context.read<OrderStatusViewModel>();
+    await viewModel.deleteReviewCommand.execute(order.id);
+    if (!mounted) return;
+
+    final result = viewModel.deleteReviewCommand.result;
+    if (result is Ok<void>) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ulasan berhasil dihapus'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } else if (result is Error<void>) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessageOf(result.error)),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   /// Menambahkan kembali item pesanan ke keranjang belanja (Beli Lagi).
@@ -238,8 +293,8 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Row(
-          children: const [
+        title: const Row(
+          children: [
             Icon(Icons.inventory_2_outlined, color: AppColors.primary),
             SizedBox(width: 8),
             Text('Pesanan Dikemas'),
@@ -261,6 +316,13 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
           ],
         ),
         actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _openOrderDetail(order);
+            },
+            child: const Text('Detail Lengkap'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
             style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
@@ -276,8 +338,8 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Row(
-          children: const [
+        title: const Row(
+          children: [
             Icon(Icons.delivery_dining, color: AppColors.primary),
             SizedBox(width: 8),
             Text('Pesanan Dikirim'),
@@ -304,6 +366,13 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
           ],
         ),
         actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _openOrderDetail(order);
+            },
+            child: const Text('Detail Lengkap'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
             style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
@@ -332,16 +401,22 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
           message: viewModel.errorMessage!,
           onRetry: () => viewModel.loadOrders(forceReload: true),
         ),
+        bottomNavigationBar: const AppBottomNavigation(
+          currentRoute: AppRoutes.orders,
+        ),
       );
     }
 
     final allOrders = viewModel.orders;
-    final dikemasOrders =
-        allOrders.where((o) => o.status == OrderStatus.dikemas).toList();
-    final dikirimOrders =
-        allOrders.where((o) => o.status == OrderStatus.dikirim).toList();
-    final selesaiOrders =
-        allOrders.where((o) => o.status == OrderStatus.selesai).toList();
+    final dikemasOrders = allOrders
+        .where((o) => o.status == OrderStatus.dikemas)
+        .toList();
+    final dikirimOrders = allOrders
+        .where((o) => o.status == OrderStatus.dikirim)
+        .toList();
+    final selesaiOrders = allOrders
+        .where((o) => o.status == OrderStatus.selesai)
+        .toList();
 
     return Builder(
       builder: (context) {
@@ -367,21 +442,18 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                     ),
                   ),
                   const Spacer(),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: AppColors.ink,
-                      size: 22,
-                    ),
-                    onPressed: () {},
-                  ),
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundColor: AppColors.primaryDark,
-                    child: const Icon(
-                      Icons.person,
-                      size: 16,
-                      color: AppColors.surface,
+                  const NotificationBellButton(),
+                  const SizedBox(width: 10),
+                  GestureDetector(
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+                    child: const CircleAvatar(
+                      radius: 14,
+                      backgroundColor: AppColors.primaryDark,
+                      child: Icon(
+                        Icons.person,
+                        size: 16,
+                        color: AppColors.surface,
+                      ),
                     ),
                   ),
                 ],
@@ -390,7 +462,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                 preferredSize: const Size.fromHeight(98),
                 child: Column(
                   children: [
-                    // Baris Judul "Pesanan Saya" dan Search Icon
+                    // Baris Judul "Pesanan Saya"
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.page,
@@ -398,9 +470,9 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                       ),
                       child: Row(
                         children: [
-                          Column(
+                          const Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
+                            children: [
                               Text(
                                 'Pesanan Saya',
                                 style: TextStyle(
@@ -420,15 +492,17 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                             ],
                           ),
                           const Spacer(),
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: const BoxDecoration(
-                              color: AppColors.fieldFill,
-                              shape: BoxShape.circle,
+                          IconButton(
+                            tooltip: 'Muat ulang pesanan',
+                            onPressed: viewModel.isLoading
+                                ? null
+                                : _refreshOrders,
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.fieldFill,
+                              fixedSize: const Size(36, 36),
                             ),
-                            child: const Icon(
-                              Icons.search,
+                            icon: const Icon(
+                              Icons.refresh_rounded,
                               size: 19,
                               color: AppColors.ink,
                             ),
@@ -449,9 +523,18 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                       tabs: [
                         _buildTabItem(label: 'Semua', count: allOrders.length),
-                        _buildTabItem(label: 'Dikemas', count: dikemasOrders.length),
-                        _buildTabItem(label: 'Dikirim', count: dikirimOrders.length),
-                        _buildTabItem(label: 'Selesai', count: selesaiOrders.length),
+                        _buildTabItem(
+                          label: 'Dikemas',
+                          count: dikemasOrders.length,
+                        ),
+                        _buildTabItem(
+                          label: 'Dikirim',
+                          count: dikirimOrders.length,
+                        ),
+                        _buildTabItem(
+                          label: 'Selesai',
+                          count: selesaiOrders.length,
+                        ),
                       ],
                     ),
                   ],
@@ -494,7 +577,9 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                 ),
               ],
             ),
-            bottomNavigationBar: _buildBottomNavBar(context),
+            bottomNavigationBar: const AppBottomNavigation(
+              currentRoute: AppRoutes.orders,
+            ),
           ),
         );
       },
@@ -532,187 +617,209 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
     );
   }
 
-  /// Membuat daftar kartu pesanan atau tampilan kosong (EmptyView).
+  /// Membuat daftar kartu pesanan atau tampilan kosong dengan `RefreshIndicator`.
   Widget _buildOrderList({
     required List<Order> orders,
     required String emptyMessage,
   }) {
     if (orders.isEmpty) {
-      return EmptyView(
-        message: emptyMessage,
-        icon: Icons.receipt_long_outlined,
+      return RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: _refreshOrders,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: EmptyView(
+                message: emptyMessage,
+                icon: Icons.receipt_long_outlined,
+              ),
+            ),
+          ),
+        ),
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(AppSpacing.page),
-      itemCount: orders.length,
-      itemBuilder: (context, index) {
-        final order = orders[index];
-        return _buildOrderCard(order);
-      },
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: _refreshOrders,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpacing.page),
+        itemCount: orders.length,
+        itemBuilder: (context, index) {
+          final order = orders[index];
+          return _buildOrderCard(order);
+        },
+      ),
     );
   }
 
   /// Kartu pesanan individu sesuai dengan desain referensi modul.
   Widget _buildOrderCard(Order order) {
-    final firstCartItem =
-        order.items.isNotEmpty ? order.items.first : null;
+    final firstCartItem = order.items.isNotEmpty ? order.items.first : null;
     final item = firstCartItem?.item;
     final quantity = firstCartItem?.quantity ?? 1;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(AppSpacing.page),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radius),
         border: Border.all(color: AppColors.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Header Toko UMKM dan Status Tag
-          Row(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        onTap: () => _openOrderDetail(order),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.page),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.storefront_outlined,
-                size: 16,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  item?.merchantName ?? 'Dapur Mitra',
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.softAccent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  order.status.label,
-                  style: const TextStyle(
+              // 1. Header Toko UMKM dan Status Tag
+              Row(
+                children: [
+                  const Icon(
+                    Icons.storefront_outlined,
+                    size: 16,
                     color: AppColors.primary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      item?.merchantName ?? 'Dapur Mitra',
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.softAccent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      order.status.label,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
+              const SizedBox(height: 12),
 
-          // 2. Konten Produk (Foto, Judul, Porsi, Harga)
-          if (item != null)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(
-                    AppSpacing.compactRadius,
-                  ),
-                  child: SizedBox(
-                    width: 64,
-                    height: 64,
-                    child: item.imageUrl != null
-                        ? Image.network(
-                            item.imageUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Container(
-                              color: AppColors.border,
-                              child: const Icon(
-                                Icons.restaurant,
-                                color: AppColors.muted,
+              // 2. Konten Produk (Foto, Judul, Porsi, Harga)
+              if (item != null)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.compactRadius,
+                      ),
+                      child: SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: item.imageUrl != null
+                            ? Image.network(
+                                item.imageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Container(
+                                      color: AppColors.border,
+                                      child: const Icon(
+                                        Icons.restaurant,
+                                        color: AppColors.muted,
+                                      ),
+                                    ),
+                              )
+                            : Container(
+                                color: AppColors.border,
+                                child: const Icon(
+                                  Icons.restaurant,
+                                  color: AppColors.muted,
+                                ),
                               ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                             ),
-                          )
-                        : Container(
-                            color: AppColors.border,
-                            child: const Icon(
-                              Icons.restaurant,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '$quantity porsi',
+                            style: const TextStyle(
                               color: AppColors.muted,
+                              fontSize: 11,
                             ),
                           ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        style: const TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        ],
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '$quantity porsi',
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 11,
-                        ),
+                    ),
+                    Text(
+                      item.priceLabel,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Text(
-                  item.priceLabel,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          const SizedBox(height: 12),
+              const SizedBox(height: 12),
 
-          // 3. Ringkasan Total Pesanan
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Total Pesanan (${order.items.length} item):',
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 12,
-                ),
+              // 3. Ringkasan Total Pesanan
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Total Pesanan (${order.items.length} item):',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
+                  Text(
+                    order.totalLabel,
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
-              Text(
-                order.totalLabel,
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+              const SizedBox(height: 12),
+
+              // 4. Baris Tombol Aksi Sesuai Status
+              _buildActionButtons(order),
             ],
           ),
-          const SizedBox(height: 12),
-
-          // 4. Baris Tombol Aksi Sesuai Status
-          _buildActionButtons(order),
-        ],
+        ),
       ),
     );
   }
@@ -890,95 +997,6 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
-        ),
-      ),
-    );
-  }
-
-  /// Bottom Navigation Bar aplikasi dengan tab "Pesanan" aktif.
-  Widget _buildBottomNavBar(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 5),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _NavigationItem(
-              icon: Icons.home_filled,
-              label: 'Beranda',
-              onTap: () => Navigator.pushNamedAndRemoveUntil(
-                context,
-                AppRoutes.home,
-                (route) => false,
-              ),
-            ),
-            const _NavigationItem(
-              icon: Icons.restaurant_menu_rounded,
-              label: 'Menu',
-            ),
-            const _NavigationItem(
-              icon: Icons.receipt_long_outlined,
-              label: 'Pesanan',
-              selected: true,
-            ),
-            _NavigationItem(
-              icon: Icons.storefront_outlined,
-              label: 'UMKM',
-              onTap: () => Navigator.pushNamed(context, AppRoutes.umkmList),
-            ),
-            _NavigationItem(
-              icon: Icons.person_outline_rounded,
-              label: 'Bantuan',
-              onTap: () => Navigator.pushNamed(context, AppRoutes.support),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NavigationItem extends StatelessWidget {
-  const _NavigationItem({
-    required this.icon,
-    required this.label,
-    this.selected = false,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.muted;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSpacing.compactRadius),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 21, color: color),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 10,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
         ),
       ),
     );

@@ -164,7 +164,8 @@ void main() {
         deliveryFee: 0,
         total: 18000,
       );
-      final vm = ReviewViewModel(order: order);
+      final orderRepo = OrderRepository(apiService: FakeOrderApiService());
+      final vm = ReviewViewModel(order: order, orderRepository: orderRepo);
 
       expect(vm.validateRating(), isFalse);
       expect(vm.ratingError, isNotNull);
