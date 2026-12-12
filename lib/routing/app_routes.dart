@@ -43,6 +43,7 @@ import '../ui/orders/widgets/review_screen.dart';
 import '../ui/support/view_models/add_report_viewmodel.dart';
 import '../ui/support/view_models/support_viewmodel.dart';
 import '../ui/support/widgets/add_report_screen.dart';
+import '../ui/support/widgets/report_detail_screen.dart';
 import '../ui/support/widgets/support_screen.dart';
 import '../ui/umkm/view_models/promo_preference_viewmodel.dart';
 import '../ui/umkm/view_models/umkm_detail_viewmodel.dart';
@@ -83,6 +84,7 @@ class AppRoutes {
   static const String addReport = '/add-report';
 
   static const String locationPicker = '/location-picker';
+  static const String reportDetail = '/report-detail';
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -313,7 +315,8 @@ class AppRoutes {
         return MaterialPageRoute<void>(
           builder: (_) => ChangeNotifierProvider<SupportViewModel>(
             create: (context) =>
-                SupportViewModel(faqRepository: context.read<FaqRepository>()),
+                SupportViewModel(faqRepository: context.read<FaqRepository>())
+                  ..loadData(),
             child: const SupportScreen(),
           ),
           settings: settings,
@@ -346,6 +349,19 @@ class AppRoutes {
           ),
           settings: settings,
         );
+
+      case reportDetail:
+        final args = settings.arguments;
+        if (args is String && args.trim().isNotEmpty) {
+          return MaterialPageRoute<void>(
+            builder: (context) => ReportDetailScreen(
+              reportId: args.trim(),
+              faqRepository: context.read<FaqRepository>(),
+            ),
+            settings: settings,
+          );
+        }
+        return null;
 
       default:
         return null;

@@ -22,6 +22,7 @@ import '../data/services/fcm_service.dart';
 import '../data/services/location_service.dart';
 import '../data/services/notification_api_service.dart';
 import '../data/services/order_api_service.dart';
+import '../data/services/support_api_service.dart';
 import '../data/services/token_storage.dart';
 import '../ui/auth/view_models/login_viewmodel.dart';
 import '../ui/catalog/view_models/favorites_viewmodel.dart';
@@ -118,6 +119,10 @@ List<SingleChildWidget> buildAppProviders({
           orderApiService ??
           OrderApiService(apiClient: context.read<ApiClient>()),
     ),
+    Provider<SupportApiService>(
+      create: (context) =>
+          SupportApiService(apiClient: context.read<ApiClient>()),
+    ),
     Provider<NotificationApiService>(
       create: (context) =>
           notificationApiService ??
@@ -178,7 +183,11 @@ List<SingleChildWidget> buildAppProviders({
             apiService: context.read<NotificationApiService>(),
           ),
     ),
-    Provider<FaqRepository>(create: (_) => faqRepository ?? FaqRepository()),
+    Provider<FaqRepository>(
+      create: (context) =>
+          faqRepository ??
+          FaqRepository(apiService: context.read<SupportApiService>()),
+    ),
     Provider<LocationRepository>(
       create: (context) =>
           locationRepository ??

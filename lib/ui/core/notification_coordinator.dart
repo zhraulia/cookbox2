@@ -119,6 +119,7 @@ class NotificationCoordinator {
       'order_status',
       'promo',
       'umkm_update',
+      'report_reply',
     };
     if (!routableTypes.contains(type)) {
       _navigateForType(type, relatedId, notificationId);
@@ -230,6 +231,18 @@ class NotificationCoordinator {
             'membuka daftar UMKM (type=$type, notificationId=$notificationId).',
           );
           navigatorKey.currentState?.pushNamed(AppRoutes.umkmList);
+        }
+        break;
+      case 'report_reply':
+        if (relatedId.trim().isEmpty) {
+          messengerKey.currentState?.showSnackBar(
+            const SnackBar(content: Text('Kode laporan tidak ditemukan.')),
+          );
+        } else {
+          navigatorKey.currentState?.pushNamed(
+            AppRoutes.reportDetail,
+            arguments: relatedId,
+          );
         }
         break;
       default:
