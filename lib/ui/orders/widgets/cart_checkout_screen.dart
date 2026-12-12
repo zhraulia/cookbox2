@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../domain/models/cart_item.dart';
 import '../../../domain/models/delivery_location.dart';
 import '../../../routing/app_routes.dart';
+import '../../../utils/error_message.dart';
 import '../../../utils/formatters.dart';
 import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
@@ -72,13 +73,25 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
     final result = checkoutVm.submitOrderCommand.result;
     if (result is Ok<CheckoutOutcome>) {
       final outcome = result.value;
-      if (outcome.paymentWarning != null) {
+      String? cartWarning;
+      try {
+        await cartVm.clearMerchant(widget.merchantName);
+      } on Exception catch (error) {
+        cartWarning =
+            'Keranjang belum berhasil diperbarui: ${errorMessageOf(error)}';
+      }
+      if (!mounted) return;
+
+      final warnings = [
+        outcome.paymentWarning,
+        cartWarning,
+      ].whereType<String>().toList();
+      if (warnings.isNotEmpty) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(outcome.paymentWarning!)));
+        ).showSnackBar(SnackBar(content: Text(warnings.join(' '))));
       }
       context.read<OrderStatusViewModel>().addServerOrder(outcome.order);
-      cartVm.clearMerchant(widget.merchantName);
       Navigator.pushReplacementNamed(
         context,
         AppRoutes.orderConfirmation,
@@ -121,12 +134,17 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                 children: [
                   _CartItemsSection(
                     items: merchantItems,
-                    onRemove: (itemId) =>
-                        context.read<CartViewModel>().removeItem(itemId),
-                    onDecrease: (itemId) =>
-                        context.read<CartViewModel>().decreaseQuantity(itemId),
-                    onIncrease: (itemId) =>
-                        context.read<CartViewModel>().increaseQuantity(itemId),
+                    onRemove: (itemId) => _runCartAction(
+                      () => context.read<CartViewModel>().removeItem(itemId),
+                    ),
+                    onDecrease: (itemId) => _runCartAction(
+                      () =>
+                          context.read<CartViewModel>().decreaseQuantity(itemId),
+                    ),
+                    onIncrease: (itemId) => _runCartAction(
+                      () =>
+                          context.read<CartViewModel>().increaseQuantity(itemId),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.section),
                   _DeliveryMethodSection(
@@ -189,6 +207,17 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
               ),
             ),
     );
+  }
+
+  Future<void> _runCartAction(Future<void> Function() action) async {
+    try {
+      await action();
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorMessageOf(error))),
+      );
+    }
   }
 }
 

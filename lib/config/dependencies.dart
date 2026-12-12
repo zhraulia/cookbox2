@@ -17,6 +17,7 @@ import '../data/repositories/promo_repository.dart';
 import '../data/repositories/umkm_repository.dart';
 import '../data/services/api_client.dart';
 import '../data/services/auth_api_service.dart';
+import '../data/services/cart_api_service.dart';
 import '../data/services/device_api_service.dart';
 import '../data/services/fcm_service.dart';
 import '../data/services/location_service.dart';
@@ -49,6 +50,7 @@ List<SingleChildWidget> buildAppProviders({
   ApiClient? apiClient,
   PlatformApiClient? platformApiClient,
   AuthApiService? authApiService,
+  CartApiService? cartApiService,
   DeviceApiService? deviceApiService,
   OrderApiService? orderApiService,
   NotificationApiService? notificationApiService,
@@ -109,6 +111,11 @@ List<SingleChildWidget> buildAppProviders({
           authApiService ??
           AuthApiService(apiClient: context.read<ApiClient>()),
     ),
+    Provider<CartApiService>(
+      create: (context) =>
+          cartApiService ??
+          CartApiService(apiClient: context.read<ApiClient>()),
+    ),
     Provider<DeviceApiService>(
       create: (context) =>
           deviceApiService ??
@@ -163,7 +170,11 @@ List<SingleChildWidget> buildAppProviders({
             apiClient: useRemoteFavorites ? context.read<ApiClient>() : null,
           ),
     ),
-    Provider<CartRepository>(create: (_) => cartRepository ?? CartRepository()),
+    Provider<CartRepository>(
+      create: (context) =>
+          cartRepository ??
+          CartRepository(apiService: context.read<CartApiService>()),
+    ),
     Provider<OrderRepository>(
       create: (context) =>
           orderRepository ??
