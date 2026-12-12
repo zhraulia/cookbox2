@@ -45,7 +45,6 @@ class _AddReportScreenState extends State<AddReportScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      await Future<void>.delayed(const Duration(seconds: 1));
       if (mounted) {
         Navigator.pop(context, result.value);
       }

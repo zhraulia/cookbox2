@@ -7,6 +7,7 @@ import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text_styles.dart';
 import '../../core/widgets/app_bottom_navigation.dart';
+import '../../core/widgets/state_views.dart';
 import '../view_models/support_viewmodel.dart';
 
 /// Layar Pusat Bantuan CookBox yang membaca FAQ & riwayat laporan dari
@@ -60,25 +61,68 @@ class SupportScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildBannerHeader(primaryColor),
-            _buildTopicCategories(viewModel),
-            _buildFaqSection(viewModel, primaryColor),
-            _buildGoToReportCard(context, viewModel, primaryColor),
-            _buildReportHistory(viewModel.reportHistory),
-          ],
-        ),
-      ),
+      body: _buildBody(context, viewModel, primaryColor),
       bottomNavigationBar: const AppBottomNavigation(
         currentRoute: AppRoutes.support,
       ),
     );
   }
 
-  Widget _buildBannerHeader(Color primaryColor) {
+  Widget _buildBody(
+    BuildContext context,
+    SupportViewModel viewModel,
+    Color primaryColor,
+  ) {
+    if (!viewModel.hasLoaded && viewModel.isLoading) {
+      return const LoadingView(message: 'Memuat pusat bantuan...');
+    }
+    if (!viewModel.hasLoaded && viewModel.errorMessage != null) {
+      return ErrorView(
+        message: viewModel.errorMessage!,
+        onRetry: viewModel.loadData,
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: viewModel.loadData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildBannerHeader(primaryColor, viewModel),
+            _buildTopicCategories(viewModel),
+            if (viewModel.isLoading) const LinearProgressIndicator(),
+            if (viewModel.errorMessage != null) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Text(
+                  viewModel.errorMessage!,
+                  style: const TextStyle(color: AppColors.error),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextButton.icon(
+                  onPressed: viewModel.loadData,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Coba lagi'),
+                ),
+              ),
+            ],
+            _buildFaqSection(viewModel, primaryColor),
+            _buildGoToReportCard(context, viewModel, primaryColor),
+            _buildReportHistory(context, viewModel.reportHistory),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBannerHeader(
+    Color primaryColor,
+    SupportViewModel viewModel,
+  ) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(20),
@@ -125,19 +169,35 @@ class SupportScreen extends StatelessWidget {
               children: [
                 const Icon(Icons.search, color: Colors.grey, size: 18),
                 const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Cari kendala pesanan, atau topik FAQ...',
-                    style: TextStyle(color: Colors.grey, fontSize: 12),
+                Expanded(
+                  child: TextField(
+                    textInputAction: TextInputAction.search,
+                    onChanged: viewModel.updateSearchQuery,
+                    onSubmitted: viewModel.searchFaqs,
+                    decoration: const InputDecoration(
+                      hintText: 'Cari kendala atau topik FAQ...',
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    style: const TextStyle(color: AppColors.ink, fontSize: 12),
                   ),
                 ),
-                CircleAvatar(
-                  radius: 12,
-                  backgroundColor: primaryColor,
-                  child: const Icon(
-                    Icons.arrow_forward,
-                    size: 14,
-                    color: Colors.white,
+                IconButton(
+                  constraints: const BoxConstraints.tightFor(
+                    width: 32,
+                    height: 32,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => viewModel.searchFaqs(viewModel.searchQuery),
+                  icon: CircleAvatar(
+                    radius: 12,
+                    backgroundColor: primaryColor,
+                    child: const Icon(
+                      Icons.arrow_forward,
+                      size: 14,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -305,7 +365,7 @@ class SupportScreen extends StatelessWidget {
                   arguments: 'Pesanan & Pengiriman Bahan',
                 );
                 if (created != null) {
-                  viewModel.refreshReports();
+                  await viewModel.refreshReports();
                 }
               },
               style: ElevatedButton.styleFrom(
@@ -329,7 +389,10 @@ class SupportScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildReportHistory(List<SupportReport> reports) {
+  Widget _buildReportHistory(
+    BuildContext context,
+    List<SupportReport> reports,
+  ) {
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -337,63 +400,108 @@ class SupportScreen extends StatelessWidget {
         children: [
           const Text('Riwayat Laporan Saya', style: AppTextStyles.titleSmall),
           const SizedBox(height: 12),
-          ...reports.map((report) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
+          if (reports.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                'Belum ada laporan pengaduan.',
+                style: AppTextStyles.bodyMuted,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        report.id,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+            )
+          else
+            ...reports.map((report) {
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                color: AppColors.surface,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.reportDetail,
+                    arguments: report.id,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              report.id,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.shade100,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                _statusLabel(report.status),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: Colors.orange,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.shade100,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          report.status,
+                        const SizedBox(height: 8),
+                        Text(
+                          report.title,
                           style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.orange,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    report.title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                        Text(report.description, style: AppTextStyles.caption),
+                        if (report.createdAt != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            _formatDateTime(report.createdAt!),
+                            style: AppTextStyles.bodyMuted,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  Text(report.description, style: AppTextStyles.caption),
-                ],
-              ),
-            );
-          }),
+                ),
+              );
+            }),
           const SizedBox(height: 30),
         ],
       ),
     );
+  }
+
+  String _statusLabel(String status) {
+    switch (status.toLowerCase().trim()) {
+      case 'diproses':
+        return 'Diproses';
+      case 'dibalas':
+        return 'Dibalas';
+      case 'selesai':
+        return 'Selesai';
+      default:
+        return status;
+    }
+  }
+
+  String _formatDateTime(DateTime dateTime) {
+    final local = dateTime.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '$day/$month/${local.year} $hour:$minute';
   }
 
   IconData _mapFaqIcon(String iconName) {
