@@ -87,15 +87,32 @@ class SupportApiService {
     required String category,
     required String title,
     required String description,
+    SupportReportPhotoUpload? photo,
   }) async {
-    final data = await apiClient.post(
-      '/reports',
-      body: {
-        'category': category,
-        'title': title,
-        'description': description,
-      },
-    );
+    final dynamic data;
+    if (photo != null) {
+      data = await apiClient.sendMultipart(
+        'POST',
+        '/reports',
+        fields: {
+          'category': category,
+          'title': title,
+          'description': description,
+        },
+        fileFieldName: 'photo',
+        fileBytes: photo.bytes,
+        fileName: photo.fileName,
+      );
+    } else {
+      data = await apiClient.post(
+        '/reports',
+        body: {
+          'category': category,
+          'title': title,
+          'description': description,
+        },
+      );
+    }
     if (data is! Map<String, dynamic>) {
       throw const ApiException(
         statusCode: 500,
@@ -125,6 +142,7 @@ class SupportApiService {
       adminReply: _optionalString(json, 'adminReply'),
       repliedAt: _optionalDateTime(json, 'repliedAt'),
       createdAt: _optionalDateTime(json, 'createdAt'),
+      photoUrl: _optionalString(json, 'photoUrl'),
     );
   }
 

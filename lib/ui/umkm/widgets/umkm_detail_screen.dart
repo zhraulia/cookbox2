@@ -5,6 +5,7 @@ import '../../../domain/models/item.dart';
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/umkm_detail_viewmodel.dart';
 
@@ -27,13 +28,7 @@ class UmkmDetailScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          umkm.name,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: AppTopHeader(title: umkm.name, showBackButton: true),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [
@@ -128,10 +123,8 @@ class UmkmDetailScreen extends StatelessWidget {
     return Column(
       children: viewModel.menus
           .map(
-            (item) => _MenuTile(
-              item: item,
-              onTap: () => _openMenu(context, item),
-            ),
+            (item) =>
+                _MenuTile(item: item, onTap: () => _openMenu(context, item)),
           )
           .toList(),
     );

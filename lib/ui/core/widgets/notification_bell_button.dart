@@ -12,9 +12,24 @@ class NotificationBellButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unreadCount = context.select<NotificationViewModel, int>(
-      (vm) => vm.unreadCount,
+    var hasNotificationViewModel = true;
+    try {
+      Provider.of<NotificationViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      hasNotificationViewModel = false;
+    }
+    if (!hasNotificationViewModel) {
+      return _buildButton(context, 0);
+    }
+
+    return Selector<NotificationViewModel, int>(
+      selector: (context, vm) => vm.unreadCount,
+      builder: (context, unreadCount, child) =>
+          _buildButton(context, unreadCount),
     );
+  }
+
+  Widget _buildButton(BuildContext context, int unreadCount) {
     final badgeText = unreadCount > 99 ? '99+' : unreadCount.toString();
 
     return GestureDetector(

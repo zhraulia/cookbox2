@@ -7,6 +7,7 @@ import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text_styles.dart';
 import '../../core/widgets/app_bottom_navigation.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/support_viewmodel.dart';
 
@@ -23,44 +24,7 @@ class SupportScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: bgColor,
-      appBar: AppBar(
-        leading: Container(
-          margin: const EdgeInsets.all(8.0),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade200,
-            shape: BoxShape.circle,
-          ),
-          child: IconButton(
-            padding: EdgeInsets.zero,
-            icon: const Icon(Icons.arrow_back, color: AppColors.ink, size: 20),
-            onPressed: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              }
-            },
-          ),
-        ),
-        titleSpacing: 0,
-        title: const Text('Pusat Bantuan', style: AppTextStyles.titleMedium),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.ink,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () =>
-                Navigator.pushNamed(context, AppRoutes.notifications),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(right: 16.0),
-            child: CircleAvatar(
-              radius: 14,
-              backgroundColor: AppColors.muted,
-              child: Icon(Icons.person, size: 18, color: AppColors.surface),
-            ),
-          ),
-        ],
-      ),
+      appBar: const AppTopHeader(title: 'Pusat Bantuan'),
       body: _buildBody(context, viewModel, primaryColor),
       bottomNavigationBar: const AppBottomNavigation(
         currentRoute: AppRoutes.support,
@@ -119,10 +83,7 @@ class SupportScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBannerHeader(
-    Color primaryColor,
-    SupportViewModel viewModel,
-  ) {
+  Widget _buildBannerHeader(Color primaryColor, SupportViewModel viewModel) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(20),

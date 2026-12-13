@@ -9,6 +9,7 @@ import '../../../utils/formatters.dart';
 import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/cart_checkout_viewmodel.dart';
 import '../view_models/cart_viewmodel.dart';
@@ -60,9 +61,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
     final checkoutVm = context.read<CartCheckoutViewModel>();
     final validationError = checkoutVm.validateBeforeSubmit();
     if (validationError != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(validationError)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(validationError)));
       return;
     }
 
@@ -87,9 +87,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
         cartWarning,
       ].whereType<String>().toList();
       if (warnings.isNotEmpty) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(warnings.join(' '))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(warnings.join(' '))));
       }
       context.read<OrderStatusViewModel>().addServerOrder(outcome.order);
       Navigator.pushReplacementNamed(
@@ -115,16 +114,14 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          'Checkout ${widget.merchantName}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+      appBar: AppTopHeader(
+        title: 'Checkout ${widget.merchantName}',
+        showBackButton: true,
       ),
       body: isCartEmpty
           ? EmptyView(
-              message: 'Tidak ada item dari ${widget.merchantName} di keranjang',
+              message:
+                  'Tidak ada item dari ${widget.merchantName} di keranjang',
               icon: Icons.shopping_cart_outlined,
             )
           : IgnorePointer(
@@ -138,12 +135,14 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                       () => context.read<CartViewModel>().removeItem(itemId),
                     ),
                     onDecrease: (itemId) => _runCartAction(
-                      () =>
-                          context.read<CartViewModel>().decreaseQuantity(itemId),
+                      () => context.read<CartViewModel>().decreaseQuantity(
+                        itemId,
+                      ),
                     ),
                     onIncrease: (itemId) => _runCartAction(
-                      () =>
-                          context.read<CartViewModel>().increaseQuantity(itemId),
+                      () => context.read<CartViewModel>().increaseQuantity(
+                        itemId,
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.section),
@@ -214,9 +213,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
       await action();
     } on Exception catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorMessageOf(error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorMessageOf(error))));
     }
   }
 }
@@ -244,9 +242,7 @@ class _CartItemsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionHeading(
-          title: 'Rincian Paket Masak (${items.length} Menu)',
-        ),
+        _SectionHeading(title: 'Rincian Paket Masak (${items.length} Menu)'),
         const SizedBox(height: AppSpacing.field),
         for (final cartItem in items)
           CartItemCard(

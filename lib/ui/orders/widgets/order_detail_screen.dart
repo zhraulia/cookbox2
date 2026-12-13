@@ -10,6 +10,7 @@ import '../../../utils/formatters.dart';
 import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/order_detail_viewmodel.dart';
 import '../view_models/order_status_viewmodel.dart';
@@ -90,9 +91,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final result = viewModel.deleteReviewCommand.result;
     if (result is Ok<void>) {
       context.read<OrderStatusViewModel>().syncFromRepository();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ulasan berhasil dihapus.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Ulasan berhasil dihapus.')));
     } else if (result is Error<void>) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -109,13 +110,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.ink,
-        title: Text(
-          'Detail Pesanan ${viewModel.orderCode}',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-        ),
+      appBar: AppTopHeader(
+        title: 'Detail Pesanan ${viewModel.orderCode}',
+        showBackButton: true,
       ),
       body: SafeArea(child: _buildBody(viewModel)),
     );

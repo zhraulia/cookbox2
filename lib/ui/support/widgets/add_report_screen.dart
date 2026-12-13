@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../domain/models/support_report.dart';
 import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../view_models/add_report_viewmodel.dart';
 
 /// Layar Buat Pengaduan Pelanggan yang menyerahkan aksi simpan ke [AddReportViewModel].
@@ -18,6 +20,8 @@ class _AddReportScreenState extends State<AddReportScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
+  final _imagePicker = ImagePicker();
+  bool _isPickingPhoto = false;
 
   @override
   void dispose() {
@@ -60,6 +64,41 @@ class _AddReportScreenState extends State<AddReportScreen> {
     }
   }
 
+  Future<void> _pickPhoto(ImageSource source) async {
+    final viewModel = context.read<AddReportViewModel>();
+    if (_isPickingPhoto || viewModel.isLoading) return;
+
+    setState(() => _isPickingPhoto = true);
+    viewModel.setPhotoError(null);
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      if (!mounted || picked == null) return;
+
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      viewModel.setPickedPhoto(
+        SupportReportPhotoUpload(
+          bytes: bytes,
+          fileName: picked.name.trim().isEmpty
+              ? 'report_photo.jpg'
+              : picked.name.trim(),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      viewModel.setPhotoError(
+        'Gagal mengambil foto. Pastikan izin kamera/galeri tersedia.',
+      );
+    } finally {
+      if (mounted) setState(() => _isPickingPhoto = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<AddReportViewModel>();
@@ -68,15 +107,7 @@ class _AddReportScreenState extends State<AddReportScreen> {
 
     return Scaffold(
       backgroundColor: bgColor,
-      appBar: AppBar(
-        title: const Text(
-          'Buat Pengaduan',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-        elevation: 0,
-      ),
+      appBar: const AppTopHeader(title: 'Buat Pengaduan', showBackButton: true),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -173,12 +204,16 @@ class _AddReportScreenState extends State<AddReportScreen> {
                         return null;
                       },
                     ),
+                    const SizedBox(height: 16),
+                    _buildPhotoSection(viewModel),
                     const SizedBox(height: 30),
                     SizedBox(
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton.icon(
-                        onPressed: viewModel.isLoading ? null : _submitReport,
+                        onPressed: viewModel.isLoading || _isPickingPhoto
+                            ? null
+                            : _submitReport,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
                           shape: RoundedRectangleBorder(
@@ -218,6 +253,85 @@ class _AddReportScreenState extends State<AddReportScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildPhotoSection(AddReportViewModel viewModel) {
+    final photo = viewModel.pickedPhoto;
+    final isBusy = viewModel.isLoading || _isPickingPhoto;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Foto Bukti (Opsional)',
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Pilih satu foto JPG, PNG, atau WEBP. Ukuran maksimal 5 MB.',
+          style: TextStyle(fontSize: 11, color: AppColors.muted),
+        ),
+        if (photo != null) ...[
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(
+              photo.bytes,
+              width: double.infinity,
+              height: 176,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                height: 176,
+                color: AppColors.fieldFill,
+                alignment: Alignment.center,
+                child: const Text(
+                  'Pratinjau foto tidak tersedia.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            photo.fileName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: AppColors.muted),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              icon: const Icon(Icons.photo_library_outlined, size: 17),
+              label: Text(photo == null ? 'Galeri' : 'Ganti Foto'),
+              onPressed: isBusy ? null : () => _pickPhoto(ImageSource.gallery),
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.camera_alt_outlined, size: 17),
+              label: const Text('Kamera'),
+              onPressed: isBusy ? null : () => _pickPhoto(ImageSource.camera),
+            ),
+            if (photo != null)
+              TextButton.icon(
+                icon: const Icon(Icons.delete_outline, size: 17),
+                label: const Text('Hapus Foto'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                onPressed: isBusy ? null : viewModel.removePhoto,
+              ),
+          ],
+        ),
+        if (viewModel.photoError != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            viewModel.photoError!,
+            style: const TextStyle(color: AppColors.error, fontSize: 11),
+          ),
+        ],
+      ],
     );
   }
 
