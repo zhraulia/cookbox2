@@ -7,8 +7,8 @@ import '../../../utils/error_message.dart';
 import '../../../utils/formatters.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
-import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../view_models/cart_viewmodel.dart';
 import 'cart_checkout_screen.dart';
 
@@ -38,10 +38,7 @@ class _CartScreenState extends State<CartScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppTopHeader(
-        title: 'Keranjang Belanja',
-        showBackButton: true,
-      ),
+      appBar: const AppTopHeader(title: 'Keranjang Belanja'),
       body: isCartEmpty
           ? const EmptyView(
               message: 'Keranjang belanja kamu masih kosong',

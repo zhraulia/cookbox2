@@ -8,6 +8,7 @@ import '../data/repositories/location_repository.dart';
 import '../data/repositories/order_repository.dart';
 import '../data/repositories/promo_repository.dart';
 import '../data/repositories/umkm_repository.dart';
+import '../data/services/follow_api_service.dart';
 import '../domain/models/delivery_location.dart';
 import '../domain/models/item.dart';
 import '../domain/models/order.dart';
@@ -146,6 +147,28 @@ class AppRoutes {
 
       case detailMenu:
         final args = settings.arguments;
+        if (args is PromoMenuArguments) {
+          final cachedItem = args.cachedItem;
+          if (cachedItem != null) {
+            return MaterialPageRoute<void>(
+              builder: (_) => DetailMenuScreen(
+                item: cachedItem,
+                promoTitle: args.title,
+                promoBody: args.body,
+              ),
+              settings: settings,
+            );
+          }
+          return MaterialPageRoute<void>(
+            builder: (context) => RemoteDetailMenuScreen(
+              menuId: args.menuId,
+              itemRepository: context.read<ItemRepository>(),
+              promoTitle: args.title,
+              promoBody: args.body,
+            ),
+            settings: settings,
+          );
+        }
         if (args is Item) {
           return MaterialPageRoute<void>(
             builder: (_) => DetailMenuScreen(item: args),
@@ -244,6 +267,7 @@ class AppRoutes {
               umkmRepository: context.read<UmkmRepository>(),
               promoRepository: context.read<PromoRepository>(),
               locationRepository: context.read<LocationRepository>(),
+              followApiService: context.read<FollowApiService>(),
             ),
             child: const UmkmListScreen(),
           ),

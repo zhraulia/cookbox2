@@ -19,6 +19,7 @@ import '../data/services/api_client.dart';
 import '../data/services/auth_api_service.dart';
 import '../data/services/cart_api_service.dart';
 import '../data/services/device_api_service.dart';
+import '../data/services/follow_api_service.dart';
 import '../data/services/fcm_service.dart';
 import '../data/services/location_service.dart';
 import '../data/services/notification_api_service.dart';
@@ -34,10 +35,8 @@ import '../ui/orders/view_models/order_status_viewmodel.dart';
 
 /// Client HTTP khusus untuk API Platform UMKM (`ApiConfig.platformBaseUrl`, port 8081).
 class PlatformApiClient extends ApiClient {
-  PlatformApiClient({
-    required super.tokenStorage,
-    required super.httpClient,
-  }) : super(baseUrl: ApiConfig.platformBaseUrl);
+  PlatformApiClient({required super.tokenStorage, required super.httpClient})
+    : super(baseUrl: ApiConfig.platformBaseUrl);
 }
 
 /// Composition root terpusat untuk Dependency Injection (Service -> Repository
@@ -52,6 +51,7 @@ List<SingleChildWidget> buildAppProviders({
   AuthApiService? authApiService,
   CartApiService? cartApiService,
   DeviceApiService? deviceApiService,
+  FollowApiService? followApiService,
   OrderApiService? orderApiService,
   NotificationApiService? notificationApiService,
   LocationService? locationService,
@@ -81,9 +81,7 @@ List<SingleChildWidget> buildAppProviders({
     // =========================================================================
     // 1. DATA SERVICES (Stateless wrappers untuk HTTP, storage, GPS, FCM)
     // =========================================================================
-    Provider<TokenStorage>(
-      create: (_) => tokenStorage ?? const TokenStorage(),
-    ),
+    Provider<TokenStorage>(create: (_) => tokenStorage ?? const TokenStorage()),
     Provider<http.Client>(
       create: (_) => httpClient ?? http.Client(),
       dispose: (_, client) {
@@ -120,6 +118,11 @@ List<SingleChildWidget> buildAppProviders({
       create: (context) =>
           deviceApiService ??
           DeviceApiService(apiClient: context.read<ApiClient>()),
+    ),
+    Provider<FollowApiService>(
+      create: (context) =>
+          followApiService ??
+          FollowApiService(apiClient: context.read<ApiClient>()),
     ),
     Provider<OrderApiService>(
       create: (context) =>

@@ -8,19 +8,28 @@ import '../themes/app_colors.dart';
 /// Tombol ikon lonceng dengan lencana jumlah notifikasi belum dibaca.
 /// Membaca [NotificationViewModel] dari Provider (tanpa singleton global).
 class NotificationBellButton extends StatelessWidget {
-  const NotificationBellButton({super.key});
+  const NotificationBellButton({
+    super.key,
+    this.onTap,
+    this.badgeCount,
+    this.tooltip = 'Notifikasi',
+  });
+
+  final VoidCallback? onTap;
+  final int? badgeCount;
+  final String tooltip;
 
   @override
   Widget build(BuildContext context) {
+    if (badgeCount != null) return _buildButton(context, badgeCount!);
+
     var hasNotificationViewModel = true;
     try {
       Provider.of<NotificationViewModel>(context, listen: false);
     } on ProviderNotFoundException {
       hasNotificationViewModel = false;
     }
-    if (!hasNotificationViewModel) {
-      return _buildButton(context, 0);
-    }
+    if (!hasNotificationViewModel) return _buildButton(context, 0);
 
     return Selector<NotificationViewModel, int>(
       selector: (context, vm) => vm.unreadCount,
@@ -34,16 +43,17 @@ class NotificationBellButton extends StatelessWidget {
 
     return GestureDetector(
       key: const ValueKey('notifications-bell-button'),
-      onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
+      onTap:
+          onTap ?? () => Navigator.pushNamed(context, AppRoutes.notifications),
       child: Semantics(
         button: true,
-        label: 'Notifikasi',
+        label: tooltip,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Container(
-              width: 28,
-              height: 28,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.white,
@@ -51,7 +61,7 @@ class NotificationBellButton extends StatelessWidget {
               ),
               child: const Icon(
                 Icons.notifications_none_rounded,
-                size: 15,
+                size: 20,
                 color: AppColors.muted,
               ),
             ),
@@ -65,8 +75,8 @@ class NotificationBellButton extends StatelessWidget {
                     vertical: 1,
                   ),
                   constraints: const BoxConstraints(
-                    minWidth: 15,
-                    minHeight: 15,
+                    minWidth: 18,
+                    minHeight: 18,
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.primary,
@@ -77,7 +87,7 @@ class NotificationBellButton extends StatelessWidget {
                     badgeText,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 9,
+                      fontSize: 10,
                       fontWeight: FontWeight.w800,
                       height: 1.1,
                     ),

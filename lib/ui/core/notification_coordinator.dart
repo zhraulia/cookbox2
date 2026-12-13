@@ -10,6 +10,7 @@ import '../../data/repositories/umkm_repository.dart';
 import '../../data/services/fcm_service.dart';
 import '../../routing/app_routes.dart';
 import '../auth/view_models/login_viewmodel.dart';
+import '../catalog/widgets/detail_menu_screen.dart';
 import '../notifications/view_models/notification_viewmodel.dart';
 import '../orders/view_models/order_status_viewmodel.dart';
 
@@ -128,17 +129,35 @@ class NotificationCoordinator {
       'report_reply',
     };
     if (!routableTypes.contains(type)) {
-      _navigateForType(type, relatedId, notificationId);
+      _navigateForType(
+        type,
+        relatedId,
+        notificationId,
+        promoTitle: data['title']?.toString(),
+        promoBody: data['body']?.toString(),
+      );
       return;
     }
 
     if (type == 'promo' && relatedId.trim().isEmpty) {
-      _navigateForType(type, relatedId, notificationId);
+      _navigateForType(
+        type,
+        relatedId,
+        notificationId,
+        promoTitle: data['title']?.toString(),
+        promoBody: data['body']?.toString(),
+      );
       return;
     }
 
     if (_isLoggedIn()) {
-      _navigateForType(type, relatedId, notificationId);
+      _navigateForType(
+        type,
+        relatedId,
+        notificationId,
+        promoTitle: data['title']?.toString(),
+        promoBody: data['body']?.toString(),
+      );
     } else {
       _pendingNotificationData = Map<String, dynamic>.from(data);
       _pendingNotificationSavedAt = DateTime.now();
@@ -180,7 +199,13 @@ class NotificationCoordinator {
     }
   }
 
-  void _navigateForType(String type, String relatedId, String notificationId) {
+  void _navigateForType(
+    String type,
+    String relatedId,
+    String notificationId, {
+    String? promoTitle,
+    String? promoBody,
+  }) {
     switch (type) {
       case 'order_confirmed':
       case 'payment':
@@ -216,7 +241,12 @@ class NotificationCoordinator {
         final cachedItem = item?.isNotEmpty == true ? item!.first : null;
         navigatorKey.currentState?.pushNamed(
           AppRoutes.detailMenu,
-          arguments: cachedItem ?? relatedId,
+          arguments: PromoMenuArguments(
+            menuId: relatedId,
+            title: promoTitle,
+            body: promoBody,
+            cachedItem: cachedItem,
+          ),
         );
         break;
       case 'umkm_update':

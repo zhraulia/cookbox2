@@ -4,7 +4,6 @@ import '../../../domain/models/order.dart';
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
-import '../../core/widgets/app_top_header.dart';
 
 /// Halaman hand-off singkat setelah pesanan berhasil dibuat.
 class OrderConfirmationScreen extends StatelessWidget {
@@ -16,7 +15,14 @@ class OrderConfirmationScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppTopHeader(title: 'Konfirmasi Pesanan'),
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        automaticallyImplyLeading: false,
+        title: const Text(
+          'Konfirmasi Pesanan',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.page),

@@ -42,6 +42,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       'type': item.type,
       if (item.relatedId != null) 'relatedId': item.relatedId,
       'notificationId': item.id,
+      'title': item.title,
+      'body': item.body,
     });
   }
 
@@ -75,54 +77,53 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppTopHeader(
-        title: 'Notifikasi',
-        showBackButton: true,
-        extraActions: [
+      appBar: const AppTopHeader(title: 'Notifikasi', showBackButton: true),
+      body: Column(
+        children: [
           if (unreadCount > 0)
-            TextButton(
-              onPressed: _onMarkAllRead,
-              child: const Text('Tandai dibaca'),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.page, top: 4),
+                child: TextButton(
+                  onPressed: _onMarkAllRead,
+                  child: const Text('Tandai dibaca'),
+                ),
+              ),
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              10,
+              AppSpacing.page,
+              6,
+            ),
+            child: Row(
+              children: [
+                ChoiceChip(
+                  label: const Text('Semua'),
+                  selected: !_unreadOnly,
+                  onSelected: (selected) {
+                    if (!selected || !_unreadOnly) return;
+                    setState(() => _unreadOnly = false);
+                    _load();
+                  },
+                ),
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text('Belum dibaca ($unreadCount)'),
+                  selected: _unreadOnly,
+                  onSelected: (selected) {
+                    if (!selected || _unreadOnly) return;
+                    setState(() => _unreadOnly = true);
+                    _load();
+                  },
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: _buildBody(viewModel, items)),
         ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                10,
-                AppSpacing.page,
-                6,
-              ),
-              child: Row(
-                children: [
-                  ChoiceChip(
-                    label: const Text('Semua'),
-                    selected: !_unreadOnly,
-                    onSelected: (selected) {
-                      if (!selected || !_unreadOnly) return;
-                      setState(() => _unreadOnly = false);
-                      _load();
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text('Belum dibaca ($unreadCount)'),
-                    selected: _unreadOnly,
-                    onSelected: (selected) {
-                      if (!selected || _unreadOnly) return;
-                      setState(() => _unreadOnly = true);
-                      _load();
-                    },
-                  ),
-                ],
-              ),
-            ),
-            Expanded(child: _buildBody(viewModel, items)),
-          ],
-        ),
       ),
     );
   }

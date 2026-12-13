@@ -7,8 +7,8 @@ class CookBoxLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconSize = compact ? 27.0 : 58.0;
-    final wordmarkSize = compact ? 11.0 : 31.0;
+    final iconSize = compact ? 34.0 : 58.0;
+    final wordmarkSize = compact ? 14.0 : 31.0;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -17,7 +17,7 @@ class CookBoxLogo extends StatelessWidget {
           height: iconSize,
           child: CustomPaint(painter: _CookBoxIconPainter()),
         ),
-        SizedBox(width: compact ? 5 : 11),
+        SizedBox(width: compact ? 6 : 11),
         RichText(
           text: TextSpan(
             style: TextStyle(
@@ -34,10 +34,10 @@ class CookBoxLogo extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(width: compact ? 7 : 12),
+        SizedBox(width: compact ? 8 : 12),
         Container(
-          width: compact ? 6 : 10,
-          height: compact ? 6 : 10,
+          width: compact ? 7 : 10,
+          height: compact ? 7 : 10,
           decoration: const BoxDecoration(
             color: Color(0xFF18C863),
             shape: BoxShape.circle,

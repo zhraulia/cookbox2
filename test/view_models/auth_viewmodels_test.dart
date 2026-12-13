@@ -68,32 +68,30 @@ void main() {
     });
 
     test('logout mengosongkan keranjang', () async {
-      final cartRepository = CartRepository(
-        apiService: FakeCartApiService(
-          menuCatalog: const [
-            CartItemApiModel(
-              menuId: 'item-logout',
-              umkmId: 'umkm-uji',
+      final cartRepository =
+          CartRepository(
+            apiService: FakeCartApiService(
+              menuCatalog: [
+                const CartItemApiModel(
+                  menuId: 'item-logout',
+                  umkmId: 'umkm-uji',
+                  title: 'Menu uji',
+                  merchantName: 'UMKM Uji',
+                  price: 10000,
+                  quantity: 0,
+                ),
+              ],
+            ),
+          )..addItem(
+            const Item(
+              id: 'item-logout',
               title: 'Menu uji',
               subtitle: 'Menu',
+              description: 'Menu untuk menguji logout.',
               merchantName: 'UMKM Uji',
-              imageUrl: null,
-              price: 0,
-              quantity: 0,
+              category: 'Uji',
             ),
-          ],
-        ),
-      );
-      await cartRepository.addItem(
-        const Item(
-          id: 'item-logout',
-          title: 'Menu uji',
-          subtitle: 'Menu',
-          description: 'Menu untuk menguji logout.',
-          merchantName: 'UMKM Uji',
-          category: 'Uji',
-        ),
-      );
+          );
       final authRepo = AuthRepository(
         authApiService: FakeAuthApiService(),
         tokenStorage: FakeTokenStorage(),

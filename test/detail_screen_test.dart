@@ -92,8 +92,12 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
 
-    final selectedMenu = find.text('Ayam Geprek Sambal Korek').first;
-    await tester.ensureVisible(selectedMenu);
+    final selectedMenu = find.byKey(const ValueKey('menu-card-1'));
+    await tester.scrollUntilVisible(
+      selectedMenu,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(selectedMenu);
     await tester.pumpAndSettle();
 
@@ -111,60 +115,44 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('detail-back')));
     await tester.pumpAndSettle();
-    // Layout Home sekarang responsif; kartu yang berada di luar viewport
-    // dapat belum dibangun oleh sliver saat kembali dari detail.
-    expect(find.text('Ayam Geprek Sambal Korek'), findsAtLeastNWidgets(1));
+    expect(find.text('Ayam Geprek Sambal Korek'), findsOneWidget);
   });
 
-  testWidgets('detail menu mengambil data dari API berdasarkan ID', (
-    tester,
-  ) async {
-    final apiClient = ApiClient(
-      tokenStorage: FakeTokenStorage(),
-      httpClient: MockClient((request) async {
-        expect(request.url.path, '/menus/7');
-        return http.Response(
-          jsonEncode({
-            'id': '7',
-            'title': 'Menu dari API',
-            'subtitle': 'Bahan segar',
-            'description': 'Detail dari server.',
-            'merchantName': 'UMKM Uji',
-            'category': 'Segar',
-            'price': 12000,
-            'rating': 4.8,
-            'ingredients': ['Sayur'],
-            'cookingDuration': '15 menit',
-            'recipeSteps': ['Masak hingga matang.'],
-          }),
-          200,
-        );
-      }),
-      baseUrl: 'http://platform.test',
-    );
-    final itemRepository = ItemRepository(platformApiClient: apiClient);
-
+  testWidgets('banner promo membuka daftar menu', (tester) async {
+    final itemRepository = ItemRepository();
     await tester.pumpWidget(
       MultiProvider(
-        providers: buildAppProviders(
-          itemRepository: itemRepository,
-          notificationApiService: FakeNotificationApiService(),
-          fcmService: const FakeFcmService(),
-        ),
-        child: MaterialApp(
-          home: RemoteDetailMenuScreen(
-            menuId: '7',
+        providers: [
+          ...buildAppProviders(
             itemRepository: itemRepository,
+            notificationApiService: FakeNotificationApiService(),
+            fcmService: const FakeFcmService(),
           ),
+          ChangeNotifierProvider<HomeViewModel>(
+            create: (_) => HomeViewModel(itemRepository: itemRepository),
+          ),
+        ],
+        child: MaterialApp(
+          home: const HomeScreen(),
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          onUnknownRoute: AppRoutes.onUnknownRoute,
         ),
       ),
     );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+
+    final promoButton = find.byKey(const ValueKey('home-promo-menu'));
+    await tester.scrollUntilVisible(
+      promoButton,
+      -250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(promoButton);
     await tester.pumpAndSettle();
 
-    expect(find.text('Menu dari API'), findsOneWidget);
-    expect(find.text('UMKM Uji'), findsOneWidget);
-    expect(find.text('Sayur'), findsOneWidget);
+    expect(find.text('Daftar Menu'), findsOneWidget);
   });
 
   testWidgets('detail menu mengambil data dari API berdasarkan ID', (

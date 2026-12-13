@@ -11,6 +11,7 @@ class CartItemApiModel {
     required this.merchantName,
     required this.price,
     required this.quantity,
+    this.stock,
     this.subtitle,
     this.imageUrl,
   });
@@ -23,15 +24,20 @@ class CartItemApiModel {
   final String? imageUrl;
   final int price;
   final int quantity;
+  final int? stock;
 
   factory CartItemApiModel.fromJson(Map<String, dynamic> json) {
     final rawSubtitle = json['subtitle'];
     final rawImageUrl = json['imageUrl'];
     if (rawSubtitle != null && rawSubtitle is! String) {
-      throw const FormatException('Field subtitle harus berupa teks atau null.');
+      throw const FormatException(
+        'Field subtitle harus berupa teks atau null.',
+      );
     }
     if (rawImageUrl != null && rawImageUrl is! String) {
-      throw const FormatException('Field imageUrl harus berupa teks atau null.');
+      throw const FormatException(
+        'Field imageUrl harus berupa teks atau null.',
+      );
     }
 
     return CartItemApiModel(
@@ -43,10 +49,11 @@ class CartItemApiModel {
       imageUrl: rawImageUrl as String?,
       price: JsonHelpers.requireInt(json, 'price'),
       quantity: JsonHelpers.requireInt(json, 'quantity'),
+      stock: (json['stock'] as num?)?.toInt(),
     );
   }
 
-  CartItemApiModel copyWith({int? quantity}) {
+  CartItemApiModel copyWith({int? quantity, int? stock}) {
     return CartItemApiModel(
       menuId: menuId,
       umkmId: umkmId,
@@ -56,6 +63,7 @@ class CartItemApiModel {
       imageUrl: imageUrl,
       price: price,
       quantity: quantity ?? this.quantity,
+      stock: stock ?? this.stock,
     );
   }
 
@@ -71,6 +79,7 @@ class CartItemApiModel {
         category: '',
         imageUrl: imageUrl,
         price: price,
+        stock: stock,
       ),
       quantity: quantity,
     );

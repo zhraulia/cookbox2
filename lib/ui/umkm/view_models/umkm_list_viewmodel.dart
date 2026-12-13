@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import '../../../data/repositories/location_repository.dart';
 import '../../../data/repositories/promo_repository.dart';
 import '../../../data/repositories/umkm_repository.dart';
+import '../../../data/services/follow_api_service.dart';
 import '../../../domain/models/promo_preference.dart';
 import '../../../domain/models/umkm.dart';
 import '../../../domain/models/umkm_promo.dart';
@@ -30,11 +31,15 @@ class SavePromoOutcome {
 /// [LocationRepository] sehingga tiap Repository tetap terisolasi.
 class UmkmListViewModel extends ChangeNotifier {
   UmkmListViewModel({
-    required this._umkmRepository,
-    required this._promoRepository,
-    required this._locationRepository,
+    required UmkmRepository umkmRepository,
+    required PromoRepository promoRepository,
+    required LocationRepository locationRepository,
+    FollowApiService? followApiService,
     this.simulateError = false,
-  }) {
+  }) : _umkmRepository = umkmRepository,
+       _promoRepository = promoRepository,
+       _locationRepository = locationRepository,
+       _followApiService = followApiService {
     loadUmkmCommand = Command0<List<Umkm>>(_loadUmkm);
     loadLocationCommand = Command0<Position?>(_loadUserLocation);
   }
@@ -52,6 +57,7 @@ class UmkmListViewModel extends ChangeNotifier {
   final UmkmRepository _umkmRepository;
   final PromoRepository _promoRepository;
   final LocationRepository _locationRepository;
+  final FollowApiService? _followApiService;
   final bool simulateError;
 
   late final Command0<List<Umkm>> loadUmkmCommand;
@@ -167,6 +173,11 @@ class UmkmListViewModel extends ChangeNotifier {
     PromoPreference preference,
   ) async {
     final wasFollowing = umkm.isFollowing;
+    await _followApiService?.followUmkm(
+      umkmId: umkm.id,
+      types: preference.types,
+      minDiscount: preference.minDiscount,
+    );
     final updated = _umkmRepository.setPromo(umkm.id, preference);
     _replaceInList(updated);
 
@@ -190,6 +201,7 @@ class UmkmListViewModel extends ChangeNotifier {
   }
 
   Future<Umkm> unfollowUmkm(String umkmId) async {
+    await _followApiService?.unfollowUmkm(umkmId);
     final updated = _umkmRepository.clearPromo(umkmId);
     _replaceInList(updated);
     await refreshNotificationCount();

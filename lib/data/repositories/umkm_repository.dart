@@ -98,8 +98,9 @@ class UmkmRepository {
 
   /// Mencari UMKM berdasarkan id, null jika tidak ditemukan.
   Umkm? findById(String id) {
+    final normalizedId = id.startsWith('umkm-') ? id : 'umkm-$id';
     for (final umkm in _umkmList) {
-      if (umkm.id == id) return umkm;
+      if (umkm.id == id || umkm.id == normalizedId) return umkm;
     }
     return null;
   }

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
-import '../../core/widgets/app_top_header.dart';
 import '../view_models/login_viewmodel.dart';
 
 /// Halaman profil dasar pengguna yang sedang login.
@@ -42,7 +41,11 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppTopHeader(title: 'Profil Saya', showBackButton: true),
+      appBar: AppBar(
+        title: const Text('Profil Saya'),
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.ink,
+      ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(

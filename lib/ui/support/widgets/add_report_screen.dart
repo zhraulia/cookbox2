@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../../domain/models/support_report.dart';
 import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
-import '../../core/widgets/app_top_header.dart';
 import '../view_models/add_report_viewmodel.dart';
 
 /// Layar Buat Pengaduan Pelanggan yang menyerahkan aksi simpan ke [AddReportViewModel].
@@ -69,7 +68,15 @@ class _AddReportScreenState extends State<AddReportScreen> {
 
     return Scaffold(
       backgroundColor: bgColor,
-      appBar: const AppTopHeader(title: 'Buat Pengaduan', showBackButton: true),
+      appBar: AppBar(
+        title: const Text(
+          'Buat Pengaduan',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        elevation: 0,
+      ),
       body: SingleChildScrollView(
         child: Column(
           children: [

@@ -73,11 +73,15 @@ void main() {
         'type': 'promo',
         'relatedId': '1',
         'notificationId': '21',
+        'title': 'Diskon paket masak 25%',
+        'body': 'Dapur Bu Tini sedang memberi diskon paket masak 25%.',
       });
       await tester.pumpAndSettle();
 
       expect(find.byType(DetailMenuScreen), findsOneWidget);
       expect(find.text('Ayam Geprek Sambal Korek'), findsOneWidget);
+      expect(find.text('Promo'), findsOneWidget);
+      expect(find.text('Diskon paket masak 25%'), findsOneWidget);
     },
   );
 

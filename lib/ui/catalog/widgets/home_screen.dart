@@ -156,36 +156,25 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       return const EmptyView(message: 'Belum ada data.');
     }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 980
-            ? 4
-            : constraints.maxWidth >= 680
-            ? 3
-            : 2;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: items.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.78,
-          ),
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return _ItemCard(
-              item: item,
-              index: index,
-              onTap: () => _openItem(item),
-              isFavorite: context.watch<FavoritesViewModel>().isFavorite(
-                item.id,
-              ),
-              onToggleFavorite: () =>
-                  context.read<FavoritesViewModel>().toggle(item.id),
-            );
-          },
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: items.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 12,
+        childAspectRatio: 0.78,
+      ),
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return _ItemCard(
+          item: item,
+          index: index,
+          onTap: () => _openItem(item),
+          isFavorite: context.watch<FavoritesViewModel>().isFavorite(item.id),
+          onToggleFavorite: () =>
+              context.read<FavoritesViewModel>().toggle(item.id),
         );
       },
     );
@@ -197,63 +186,61 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    constraints.maxWidth >= 700 ? 24 : 16,
-                    10,
-                    constraints.maxWidth >= 700 ? 24 : 16,
-                    20,
-                  ),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      _SearchBar(
-                        controller: _searchController,
-                        onChanged: viewModel.setSearchQuery,
-                        onFilter: _showCategoryFilter,
-                        selectedCategoryCount:
-                            viewModel.selectedCategories.length,
-                        onClear: () {
-                          _searchController.clear();
-                          viewModel.setSearchQuery('');
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      const _PromoBanner(),
-                      const SizedBox(height: 16),
-                      const SizedBox(height: 4),
+        child: SizedBox(
+          width: double.infinity,
+          child: CustomScrollView(
+            slivers: [
+              const SliverToBoxAdapter(child: AppTopHeader()),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 100),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    const SizedBox(height: 4),
+                    _SearchBar(
+                      controller: _searchController,
+                      onChanged: viewModel.setSearchQuery,
+                      onFilter: _showCategoryFilter,
+                      selectedCategoryCount:
+                          viewModel.selectedCategories.length,
+                      onClear: () {
+                        _searchController.clear();
+                        viewModel.setSearchQuery('');
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    _PromoBanner(
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.menuCatalog),
+                    ),
+                    const SizedBox(height: 16),
+                    const SizedBox(height: 4),
+                    const _SectionHeading(
+                      title: 'Paket Bahan Terlaris',
+                      action: 'Lihat Semua',
+                    ),
+                    const SizedBox(height: 10),
+                    _buildContent(viewModel),
+                    if (viewModel.searchQuery.trim().isEmpty &&
+                        viewModel.selectedCategories.isEmpty) ...[
+                      const SizedBox(height: 20),
                       const _SectionHeading(
-                        title: 'Paket Bahan Terlaris',
-                        action: 'Lihat Semua',
+                        title: 'Menu Populer Mahasiswa',
+                        action: 'Lagi Tren',
                       ),
                       const SizedBox(height: 10),
-                      _buildContent(viewModel),
-                      if (viewModel.searchQuery.trim().isEmpty &&
-                          viewModel.selectedCategories.isEmpty) ...[
-                        const SizedBox(height: 20),
-                        const _SectionHeading(
-                          title: 'Menu Populer Mahasiswa',
-                          action: 'Lagi Tren',
-                        ),
-                        const SizedBox(height: 10),
-                        _PopularMenuGrid(
-                          items: viewModel.items,
-                          onTap: _openItem,
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                    ]),
-                  ),
+                      _PopularMenuGrid(
+                        items: viewModel.items,
+                        onTap: _openItem,
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                  ]),
                 ),
-              ],
-            );
-          },
+              ),
+            ],
+          ),
         ),
       ),
-      appBar: const AppTopHeader(),
       bottomNavigationBar: const AppBottomNavigation(
         currentRoute: AppRoutes.home,
       ),
@@ -286,6 +273,7 @@ class _ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
+      key: ValueKey('menu-card-${item.id}'),
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
@@ -499,71 +487,79 @@ class _SearchBar extends StatelessWidget {
 }
 
 class _PromoBanner extends StatelessWidget {
-  const _PromoBanner();
+  const _PromoBanner({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final bannerHeight = (constraints.maxWidth / 4.1).clamp(130.0, 160.0);
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SizedBox(
-            height: bannerHeight,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.network(
-                  _HomeScreenState._heroImage,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const ColoredBox(color: AppColors.primary),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        height: 130,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.network(
+              _HomeScreenState._heroImage,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: AppColors.primary),
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xE8F16A00), Color(0x30F16A00)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
                 ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xE8F16A00), Color(0x30F16A00)],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SmallTag(
+                    label: 'SPESIAL KOS',
+                    color: Color(0xFFFFD84D),
+                  ),
+                  const SizedBox(height: 7),
+                  const Text(
+                    'Masak Lezat, Lebih Hemat',
+                    style: TextStyle(
+                      color: Colors.white,
+                      height: 1.05,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const _SmallTag(
-                        label: 'SPESIAL KOS',
-                        color: Color(0xFFFFD84D),
-                      ),
-                      const SizedBox(height: 7),
-                      const Text(
-                        'Masak Lezat, Hemat s/d\n40%',
-                        style: TextStyle(
-                          color: Colors.white,
-                          height: 1.05,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Paket bahan praktis untuk masak enak di rumah.',
+                    style: TextStyle(color: Colors.white, fontSize: 9),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: InkWell(
+                      key: const ValueKey('home-promo-menu'),
+                      onTap: onTap,
+                      borderRadius: BorderRadius.circular(20),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 2,
+                          vertical: 1,
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Paket bahan serba praktis buatmu.',
-                        style: TextStyle(color: Colors.white, fontSize: 9),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Text(
-                          'Klaim Voucher  ›',
+                        child: Text(
+                          'Lihat Menu  ›',
                           style: TextStyle(
                             color: AppColors.primary,
                             fontSize: 9,
@@ -571,14 +567,14 @@ class _PromoBanner extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 }
@@ -627,149 +623,139 @@ class _PopularMenuGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 980
-            ? 4
-            : constraints.maxWidth >= 680
-            ? 3
-            : 2;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: items.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.78,
-          ),
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => onTap(item),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 6,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.network(
-                            item.imageUrl ??
-                                _ItemCard._images[index %
-                                    _ItemCard._images.length],
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const _FoodImageFallback(),
-                          ),
-                          Positioned(
-                            top: 7,
-                            left: 7,
-                            child: _SmallTag(
-                              label: item.category,
-                              color: index.isEven
-                                  ? const Color(0xFFF6A85D)
-                                  : const Color(0xFF55C890),
-                            ),
-                          ),
-                          Positioned(
-                            top: 5,
-                            right: 5,
-                            child: IconButton(
-                              key: ValueKey('popular-favorite-${item.id}'),
-                              tooltip:
-                                  context
-                                      .watch<FavoritesViewModel>()
-                                      .isFavorite(item.id)
-                                  ? 'Hapus dari favorit'
-                                  : 'Tambah ke favorit',
-                              visualDensity: VisualDensity.compact,
-                              constraints: const BoxConstraints.tightFor(
-                                width: 30,
-                                height: 30,
-                              ),
-                              padding: EdgeInsets.zero,
-                              onPressed: () => context
-                                  .read<FavoritesViewModel>()
-                                  .toggle(item.id),
-                              icon: Icon(
-                                context.watch<FavoritesViewModel>().isFavorite(
-                                      item.id,
-                                    )
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                                size: 15,
-                                color: AppColors.accent,
-                              ),
-                            ),
-                          ),
-                        ],
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: items.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 12,
+        childAspectRatio: 0.78,
+      ),
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onTap(item),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 6,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.network(
+                        item.imageUrl ??
+                            _ItemCard._images[index % _ItemCard._images.length],
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const _FoodImageFallback(),
                       ),
-                    ),
-                    Expanded(
-                      flex: 5,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      Positioned(
+                        top: 7,
+                        left: 7,
+                        child: _SmallTag(
+                          label: item.category,
+                          color: index.isEven
+                              ? const Color(0xFFF6A85D)
+                              : const Color(0xFF55C890),
+                        ),
+                      ),
+                      Positioned(
+                        top: 5,
+                        right: 5,
+                        child: IconButton(
+                          key: ValueKey('popular-favorite-${item.id}'),
+                          tooltip:
+                              context.watch<FavoritesViewModel>().isFavorite(
+                                item.id,
+                              )
+                              ? 'Hapus dari favorit'
+                              : 'Tambah ke favorit',
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 30,
+                            height: 30,
+                          ),
+                          padding: EdgeInsets.zero,
+                          onPressed: () => context
+                              .read<FavoritesViewModel>()
+                              .toggle(item.id),
+                          icon: Icon(
+                            context.watch<FavoritesViewModel>().isFavorite(
+                                  item.id,
+                                )
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 15,
+                            color: AppColors.accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  flex: 5,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          item.merchantName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 8,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                        const Spacer(),
+                        Row(
                           children: [
                             Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              item.priceLabel,
                               style: const TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              item.merchantName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 8,
-                                color: AppColors.muted,
+                                color: AppColors.primary,
                               ),
                             ),
                             const Spacer(),
-                            Row(
-                              children: [
-                                Text(
-                                  item.priceLabel,
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                                const Spacer(),
-                                const CircleAvatar(
-                                  radius: 10,
-                                  backgroundColor: AppColors.accent,
-                                  child: Icon(
-                                    Icons.add,
-                                    size: 14,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
+                            const CircleAvatar(
+                              radius: 10,
+                              backgroundColor: AppColors.accent,
+                              child: Icon(
+                                Icons.add,
+                                size: 14,
+                                color: Colors.white,
+                              ),
                             ),
                           ],
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            );
-          },
+              ],
+            ),
+          ),
         );
       },
     );
