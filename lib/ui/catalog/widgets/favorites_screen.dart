@@ -4,8 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../domain/models/item.dart';
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
-import '../../core/widgets/cookbox_logo.dart';
-import '../../core/widgets/notification_bell_button.dart';
+import '../../core/widgets/app_top_header.dart';
 import '../view_models/favorites_viewmodel.dart';
 
 /// Layar Menu Favorit yang membaca daftar menu favorit dari [FavoritesViewModel].
@@ -32,7 +31,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-<<<<<<< HEAD
       appBar: const AppTopHeader(
         title: 'Menu Favorit Anda',
         showBackButton: true,
@@ -76,94 +74,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   ),
           ),
         ],
-=======
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: LayoutBuilder(
-                builder: (context, constraints) => Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Kembali',
-                      onPressed: () => Navigator.maybePop(context),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                    const CookBoxLogo(compact: true),
-                    const Spacer(),
-                    if (constraints.maxWidth >= 600) ...[
-                      IconButton(
-                        tooltip: 'Keranjang',
-                        onPressed: () =>
-                            Navigator.pushNamed(context, AppRoutes.cart),
-                        icon: const Icon(Icons.shopping_bag_outlined),
-                      ),
-                      IconButton(
-                        tooltip: 'Profil Saya',
-                        onPressed: () =>
-                            Navigator.pushNamed(context, AppRoutes.profile),
-                        icon: const Icon(Icons.person_outline_rounded),
-                      ),
-                    ],
-                    const NotificationBellButton(),
-                  ],
-                ),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 6, 16, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Menu Favorit Anda',
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 20,
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: viewModel.isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : viewModel.errorMessage != null
-                  ? Center(child: Text(viewModel.errorMessage!))
-                  : items.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.favorite_border_rounded,
-                              color: AppColors.muted,
-                              size: 48,
-                            ),
-                            SizedBox(height: 12),
-                            Text(
-                              'Belum ada menu favorit. Tekan ikon hati untuk menyimpan menu.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: items.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 10),
-                      itemBuilder: (context, index) =>
-                          _FavoriteMenuCard(item: items[index]),
-                    ),
-            ),
-          ],
-        ),
->>>>>>> origin/main
       ),
     );
   }
