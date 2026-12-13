@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Model domain laporan pengaduan pelanggan.
 class SupportReport {
   const SupportReport({
@@ -9,6 +11,7 @@ class SupportReport {
     this.adminReply,
     this.repliedAt,
     this.createdAt,
+    this.photoUrl,
   });
 
   final String id;
@@ -19,4 +22,16 @@ class SupportReport {
   final String? adminReply;
   final DateTime? repliedAt;
   final DateTime? createdAt;
+  final String? photoUrl;
+}
+
+/// Payload foto bukti laporan yang disimpan sementara dalam memori.
+class SupportReportPhotoUpload {
+  const SupportReportPhotoUpload({
+    required this.bytes,
+    required this.fileName,
+  });
+
+  final Uint8List bytes;
+  final String fileName;
 }
