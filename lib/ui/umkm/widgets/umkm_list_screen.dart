@@ -60,7 +60,10 @@ class _UmkmListScreenState extends State<UmkmListScreen> {
     try {
       outcome = await context.read<UmkmListViewModel>().savePromoPreference(
         umkm,
-        const PromoPreference(types: PromoPreference.availableTypes),
+        const PromoPreference(
+          types: PromoPreference.availableTypes,
+          minDiscount: PromoPreference.minDiscountLimit,
+        ),
       );
     } catch (error) {
       if (mounted) _showMessage(errorMessageOf(error));
