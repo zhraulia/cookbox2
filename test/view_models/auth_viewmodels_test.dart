@@ -49,7 +49,7 @@ void main() {
       );
       final vm = LoginViewModel(
         authRepository: authRepo,
-        cartRepository: CartRepository(),
+        cartRepository: CartRepository(apiService: FakeCartApiService()),
       );
 
       expect(vm.obscurePassword, isTrue);
@@ -67,7 +67,9 @@ void main() {
     });
 
     test('logout mengosongkan keranjang', () async {
-      final cartRepository = CartRepository()
+      final cartRepository = CartRepository(
+        apiService: FakeCartApiService(),
+      )
         ..addItem(
           const Item(
             id: 'item-logout',
@@ -105,7 +107,7 @@ void main() {
       );
       final vm = LoginViewModel(
         authRepository: authRepo,
-        cartRepository: CartRepository(),
+        cartRepository: CartRepository(apiService: FakeCartApiService()),
       );
 
       final ok = await vm.login(phone: '8123456789', password: 'salah');

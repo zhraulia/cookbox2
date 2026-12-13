@@ -49,6 +49,7 @@ class NotificationCoordinator {
   StreamSubscription<String>? _registeredSub;
   StreamSubscription<RemoteMessage>? _onMessageSub;
   StreamSubscription<RemoteMessage>? _onOpenedAppSub;
+  Timer? _syncTimer;
 
   /// Menginisialisasi izin, pendaftaran FID, dan listener FCM untuk 3 kondisi app.
   Future<void> init() async {
@@ -84,6 +85,11 @@ class NotificationCoordinator {
     _onOpenedAppSub ??= _fcmService.onMessageOpenedApp.listen(
       (message) => handleNotificationTap(message.data),
     );
+
+    _syncTimer ??= Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!_isLoggedIn()) return;
+      unawaited(_notificationViewModel.refreshUnreadCount());
+    });
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
@@ -179,6 +185,7 @@ class NotificationCoordinator {
       case 'order_confirmed':
       case 'payment':
       case 'order_status':
+        unawaited(_orderStatusViewModel?.refreshOrdersFromNotification());
         if (relatedId.isNotEmpty) {
           debugPrint(
             '[FCM] Membuka detail pesanan $relatedId '
@@ -304,6 +311,7 @@ class NotificationCoordinator {
   }
 
   void dispose() {
+    _syncTimer?.cancel();
     _registeredSub?.cancel();
     _onMessageSub?.cancel();
     _onOpenedAppSub?.cancel();

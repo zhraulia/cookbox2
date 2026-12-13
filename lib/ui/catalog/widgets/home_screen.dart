@@ -33,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<HomeViewModel>().loadItemsCommand.execute();
+      unawaited(context.read<FavoritesViewModel>().loadFavorites());
       unawaited(context.read<NotificationViewModel>().refreshUnreadCount());
     });
   }
@@ -185,72 +186,59 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final contentWidth = constraints.maxWidth > 1000
-                ? constraints.maxWidth
-                : constraints.maxWidth > 600
-                ? 460.0
-                : null;
-            return Center(
-              child: SizedBox(
-                width: contentWidth,
-                child: CustomScrollView(
-                  slivers: [
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
-                      sliver: SliverList(
-                        delegate: SliverChildListDelegate([
-                          _HomeHeader(
-                            onOpenFavorites: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.favorites,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          _SearchBar(
-                            controller: _searchController,
-                            onChanged: viewModel.setSearchQuery,
-                            onFilter: _showCategoryFilter,
-                            selectedCategoryCount:
-                                viewModel.selectedCategories.length,
-                            onClear: () {
-                              _searchController.clear();
-                              viewModel.setSearchQuery('');
-                            },
-                          ),
-                          const SizedBox(height: 14),
-                          const _PromoBanner(),
-                          const SizedBox(height: 16),
-                          const SizedBox(height: 4),
-                          const _SectionHeading(
-                            title: 'Paket Bahan Terlaris',
-                            action: 'Lihat Semua',
-                          ),
-                          const SizedBox(height: 10),
-                          _buildContent(viewModel),
-                          if (viewModel.searchQuery.trim().isEmpty &&
-                              viewModel.selectedCategories.isEmpty) ...[
-                            const SizedBox(height: 20),
-                            const _SectionHeading(
-                              title: 'Menu Populer Mahasiswa',
-                              action: 'Lagi Tren',
-                            ),
-                            const SizedBox(height: 10),
-                            _PopularMenuGrid(
-                              items: viewModel.items,
-                              onTap: _openItem,
-                            ),
-                          ],
-                          const SizedBox(height: 14),
-                        ]),
-                      ),
+        child: SizedBox(
+          width: double.infinity,
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _HomeHeader(
+                      onOpenFavorites: () =>
+                          Navigator.pushNamed(context, AppRoutes.favorites),
                     ),
-                  ],
+                    const SizedBox(height: 14),
+                    _SearchBar(
+                      controller: _searchController,
+                      onChanged: viewModel.setSearchQuery,
+                      onFilter: _showCategoryFilter,
+                      selectedCategoryCount:
+                          viewModel.selectedCategories.length,
+                      onClear: () {
+                        _searchController.clear();
+                        viewModel.setSearchQuery('');
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    const _PromoBanner(),
+                    const SizedBox(height: 16),
+                    const SizedBox(height: 4),
+                    const _SectionHeading(
+                      title: 'Paket Bahan Terlaris',
+                      action: 'Lihat Semua',
+                    ),
+                    const SizedBox(height: 10),
+                    _buildContent(viewModel),
+                    if (viewModel.searchQuery.trim().isEmpty &&
+                        viewModel.selectedCategories.isEmpty) ...[
+                      const SizedBox(height: 20),
+                      const _SectionHeading(
+                        title: 'Menu Populer Mahasiswa',
+                        action: 'Lagi Tren',
+                      ),
+                      const SizedBox(height: 10),
+                      _PopularMenuGrid(
+                        items: viewModel.items,
+                        onTap: _openItem,
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                  ]),
                 ),
               ),
-            );
-          },
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: const _HomeBottomBar(),
@@ -412,19 +400,19 @@ class _HomeHeader extends StatelessWidget {
           tooltip: 'Menu favorit Anda',
           onTap: onOpenFavorites,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         // Aksi keranjang membuka alur keranjang belanja.
         _HeaderAction(
           icon: Icons.shopping_bag_outlined,
           onTap: () => Navigator.pushNamed(context, AppRoutes.cart),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         _HeaderAction(
           icon: Icons.person_outline_rounded,
           tooltip: 'Profil Saya',
           onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         const NotificationBellButton(),
       ],
     );
@@ -807,7 +795,7 @@ class _HomeBottomBar extends StatelessWidget {
           color: Colors.white,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 5),
+        padding: const EdgeInsets.fromLTRB(14, 9, 14, 7),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -865,12 +853,12 @@ class _NavigationItem extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(height: 3),
+          Icon(icon, size: 22, color: color),
+          const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              fontSize: 8,
+              fontSize: 10,
               color: color,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
             ),
@@ -901,14 +889,14 @@ class _HeaderAction extends StatelessWidget {
         button: true,
         label: tooltip,
         child: Container(
-          width: 28,
-          height: 28,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: Colors.white,
             border: Border.all(color: AppColors.border),
           ),
-          child: Icon(icon, size: 15, color: AppColors.muted),
+          child: Icon(icon, size: 20, color: AppColors.muted),
         ),
       ),
     );

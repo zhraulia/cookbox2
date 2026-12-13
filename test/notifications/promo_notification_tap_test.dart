@@ -26,7 +26,7 @@ Future<BuildContext> _pumpTestApp(
   );
   final loginVm = LoginViewModel(
     authRepository: authRepo,
-    cartRepository: CartRepository(),
+    cartRepository: CartRepository(apiService: FakeCartApiService()),
   )
     ..setUser(
       const AuthUser(

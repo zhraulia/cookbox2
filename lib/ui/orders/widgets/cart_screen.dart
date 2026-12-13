@@ -12,8 +12,22 @@ import '../view_models/cart_viewmodel.dart';
 import 'cart_checkout_screen.dart';
 
 /// Layar keranjang belanja yang mengelompokkan item per UMKM mitra.
-class CartScreen extends StatelessWidget {
+class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CartViewModel>().loadCart();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

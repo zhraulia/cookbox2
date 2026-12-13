@@ -126,7 +126,7 @@ void main() {
       );
       final loginVm = LoginViewModel(
         authRepository: authRepo,
-        cartRepository: CartRepository(),
+        cartRepository: CartRepository(apiService: FakeCartApiService()),
       )
         ..setUser(
           const AuthUser(
