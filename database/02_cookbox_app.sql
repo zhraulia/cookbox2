@@ -145,6 +145,7 @@ CREATE TABLE reports (
     status       ENUM('diproses','dibalas','selesai') NOT NULL DEFAULT 'diproses',
     admin_reply  TEXT NULL,
     replied_at   TIMESTAMP NULL,
+    photo_url    VARCHAR(500) NULL,
     created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_report_user (user_id),

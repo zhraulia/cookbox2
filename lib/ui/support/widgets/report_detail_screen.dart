@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/api_config.dart';
 import '../../../data/repositories/faq_repository.dart';
 import '../../../data/services/api_client.dart';
 import '../../../domain/models/support_report.dart';
@@ -84,6 +85,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     }
 
     final report = _report!;
+    final photoUrl = ApiConfig.resolveMediaUrl(report.photoUrl);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -122,6 +124,67 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
               ),
             ),
           ),
+          if (photoUrl != null) ...[
+            const SizedBox(height: 16),
+            Card(
+              color: AppColors.surface,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Foto Bukti',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 220,
+                        child: Image.network(
+                          photoUrl,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return const Center(
+                              child: CircularProgressIndicator(
+                                color: AppColors.primary,
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                color: AppColors.fieldFill,
+                                alignment: Alignment.center,
+                                child: const Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.broken_image_outlined,
+                                      color: AppColors.muted,
+                                      size: 32,
+                                    ),
+                                    SizedBox(height: 8),
+                                    Text(
+                                      'Foto bukti tidak dapat dimuat.',
+                                      style: TextStyle(
+                                        color: AppColors.muted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           if (report.adminReply?.trim().isNotEmpty == true) ...[
             const SizedBox(height: 16),
             Card(
