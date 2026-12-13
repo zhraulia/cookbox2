@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../domain/models/app_notification.dart';
+import '../../../routing/app_routes.dart';
 import '../../core/notification_coordinator.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
-import '../../core/widgets/app_top_header.dart';
+import '../../core/widgets/cookbox_logo.dart';
+import '../../core/widgets/notification_bell_button.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/notification_viewmodel.dart';
 
@@ -75,20 +77,65 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppTopHeader(
-        title: 'Notifikasi',
-        showBackButton: true,
-        extraActions: [
-          if (unreadCount > 0)
-            TextButton(
-              onPressed: _onMarkAllRead,
-              child: const Text('Tandai dibaca'),
-            ),
-        ],
-      ),
       body: SafeArea(
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Kembali',
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    const CookBoxLogo(compact: true),
+                    const Spacer(),
+                    if (unreadCount > 0)
+                      TextButton(
+                        onPressed: _onMarkAllRead,
+                        child: const Text('Tandai dibaca'),
+                      ),
+                    if (constraints.maxWidth >= 600) ...[
+                      IconButton(
+                        tooltip: 'Menu favorit Anda',
+                        onPressed: () =>
+                            Navigator.pushNamed(context, AppRoutes.favorites),
+                        icon: const Icon(Icons.favorite_border_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Keranjang',
+                        onPressed: () =>
+                            Navigator.pushNamed(context, AppRoutes.cart),
+                        icon: const Icon(Icons.shopping_bag_outlined),
+                      ),
+                      IconButton(
+                        tooltip: 'Profil Saya',
+                        onPressed: () =>
+                            Navigator.pushNamed(context, AppRoutes.profile),
+                        icon: const Icon(Icons.person_outline_rounded),
+                      ),
+                    ],
+                    const NotificationBellButton(),
+                  ],
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 6, 16, 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Notifikasi',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
+                  ),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,

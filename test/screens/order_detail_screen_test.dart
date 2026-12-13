@@ -124,17 +124,17 @@ void main() {
         tokenStorage: FakeTokenStorage(),
         deviceApiService: FakeDeviceApiService(),
       );
-      final loginVm =
-          LoginViewModel(
-            authRepository: authRepo,
-            cartRepository: CartRepository(apiService: FakeCartApiService()),
-          )..setUser(
-            const AuthUser(
-              id: '3',
-              name: 'Pengguna Uji',
-              phoneNumber: '+628123450001',
-            ),
-          );
+      final loginVm = LoginViewModel(
+        authRepository: authRepo,
+        cartRepository: CartRepository(apiService: FakeCartApiService()),
+      )
+        ..setUser(
+          const AuthUser(
+            id: '3',
+            name: 'Pengguna Uji',
+            phoneNumber: '+628123450001',
+          ),
+        );
       final orderRepo = OrderRepository(
         apiService: FakeOrderApiService(orders: [_sampleOrderDto()]),
       );

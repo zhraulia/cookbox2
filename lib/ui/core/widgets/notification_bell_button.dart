@@ -42,8 +42,8 @@ class NotificationBellButton extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Container(
-              width: 28,
-              height: 28,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.white,
@@ -51,7 +51,7 @@ class NotificationBellButton extends StatelessWidget {
               ),
               child: const Icon(
                 Icons.notifications_none_rounded,
-                size: 15,
+                size: 20,
                 color: AppColors.muted,
               ),
             ),
@@ -65,8 +65,8 @@ class NotificationBellButton extends StatelessWidget {
                     vertical: 1,
                   ),
                   constraints: const BoxConstraints(
-                    minWidth: 15,
-                    minHeight: 15,
+                    minWidth: 18,
+                    minHeight: 18,
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.primary,
@@ -77,7 +77,7 @@ class NotificationBellButton extends StatelessWidget {
                     badgeText,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 9,
+                      fontSize: 10,
                       fontWeight: FontWeight.w800,
                       height: 1.1,
                     ),
