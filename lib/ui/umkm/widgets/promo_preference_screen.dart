@@ -9,7 +9,6 @@ import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
-import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/promo_preference_viewmodel.dart';
 
@@ -64,9 +63,12 @@ class _PromoPreferenceScreenState extends State<PromoPreferenceScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppTopHeader(
-        title: viewModel.isEditing ? 'Ubah Pilihan Promo' : 'Ikuti UMKM',
-        showBackButton: true,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        title: Text(
+          viewModel.isEditing ? 'Ubah Pilihan Promo' : 'Ikuti UMKM',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

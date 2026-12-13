@@ -32,15 +32,14 @@ class AppBottomNavigation extends StatelessWidget {
     ];
 
     return SafeArea(
-      top: false,
       child: Container(
-        height: 64,
         decoration: const BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        padding: const EdgeInsets.fromLTRB(8, 7, 8, 4),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             for (final item in items)
               Expanded(
@@ -54,7 +53,6 @@ class AppBottomNavigation extends StatelessWidget {
                     children: [
                       Icon(
                         item.icon,
-                        size: 22,
                         color: currentRoute == item.route
                             ? AppColors.accent
                             : AppColors.muted,
@@ -66,7 +64,7 @@ class AppBottomNavigation extends StatelessWidget {
                           color: currentRoute == item.route
                               ? AppColors.accent
                               : AppColors.muted,
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: currentRoute == item.route
                               ? FontWeight.w700
                               : FontWeight.normal,

@@ -190,6 +190,14 @@ class _HomeScreenState extends State<HomeScreen> {
           width: double.infinity,
           child: CustomScrollView(
             slivers: [
+<<<<<<< HEAD
+              const SliverToBoxAdapter(child: AppTopHeader()),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 100),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    const SizedBox(height: 4),
+=======
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                 sliver: SliverList(
@@ -199,6 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Navigator.pushNamed(context, AppRoutes.favorites),
                     ),
                     const SizedBox(height: 14),
+>>>>>>> origin/main
                     _SearchBar(
                       controller: _searchController,
                       onChanged: viewModel.setSearchQuery,
@@ -211,7 +220,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                     const SizedBox(height: 14),
+<<<<<<< HEAD
+                    _PromoBanner(
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.menuCatalog),
+                    ),
+=======
                     const _PromoBanner(),
+>>>>>>> origin/main
                     const SizedBox(height: 16),
                     const SizedBox(height: 4),
                     const _SectionHeading(
@@ -241,7 +257,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+<<<<<<< HEAD
+      bottomNavigationBar: const AppBottomNavigation(
+        currentRoute: AppRoutes.home,
+      ),
+=======
       bottomNavigationBar: const _HomeBottomBar(),
+>>>>>>> origin/main
     );
   }
 }
@@ -271,6 +293,7 @@ class _ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
+      key: ValueKey('menu-card-${item.id}'),
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
@@ -521,7 +544,9 @@ class _SearchBar extends StatelessWidget {
 }
 
 class _PromoBanner extends StatelessWidget {
-  const _PromoBanner();
+  const _PromoBanner({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -558,7 +583,11 @@ class _PromoBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 7),
                   const Text(
+<<<<<<< HEAD
+                    'Masak Lezat, Lebih Hemat',
+=======
                     'Masak Lezat, Hemat s/d\n40%',
+>>>>>>> origin/main
                     style: TextStyle(
                       color: Colors.white,
                       height: 1.05,
@@ -568,6 +597,41 @@ class _PromoBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   const Text(
+<<<<<<< HEAD
+                    'Paket bahan praktis untuk masak enak di rumah.',
+                    style: TextStyle(color: Colors.white, fontSize: 9),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: InkWell(
+                      key: const ValueKey('home-promo-menu'),
+                      onTap: onTap,
+                      borderRadius: BorderRadius.circular(20),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 2,
+                          vertical: 1,
+                        ),
+                        child: Text(
+                          'Lihat Menu  ›',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+=======
                     'Paket bahan serba praktis buatmu.',
                     style: TextStyle(color: Colors.white, fontSize: 9),
                   ),
@@ -590,6 +654,7 @@ class _PromoBanner extends StatelessWidget {
                       ),
                     ),
                   ),
+>>>>>>> origin/main
                 ],
               ),
             ),

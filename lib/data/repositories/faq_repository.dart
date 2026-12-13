@@ -12,20 +12,15 @@ class FaqRepository {
     List<SupportReport>? initialReports,
   }) => FaqRepository._(apiService, initialReports);
 
-  FaqRepository._(
-    this._apiService,
-    List<SupportReport>? initialReports,
-  ) : _faqs = List<FaqItem>.from(_defaultFaqs),
-       _reports = List<SupportReport>.from(
-        initialReports ?? _defaultReports,
-      );
+  FaqRepository._(this._apiService, List<SupportReport>? initialReports)
+    : _faqs = List<FaqItem>.from(_defaultFaqs),
+      _reports = List<SupportReport>.from(initialReports ?? _defaultReports);
 
   static const List<FaqItem> _defaultFaqs = [
     FaqItem(
       id: 'faq_1',
       question: 'Bagaimana cara pesan paket bahan masak?',
-      answer:
-          'Pilih menu dari UMKM mitra favorit di katalog harian, pilih porsi, lalu tentukan jam antar instan atau jadwal pengiriman esok pagi.',
+      answer: 'Pilih menu dari UMKM mitra favorit di katalog harian, pilih porsi, lalu tentukan jam antar instan atau jadwal pengiriman esok pagi.',
       category: '📦 Pesanan & Bayar',
       iconName: 'shopping_bag_outlined',
       colorHex: '#FF9800',
@@ -33,8 +28,7 @@ class FaqRepository {
     FaqItem(
       id: 'faq_2',
       question: 'Metode pembayaran apa saja yang didukung?',
-      answer:
-          'Kami menerima pembayaran melalui Transfer Bank, QRIS, E-Wallet (OVO, GoPay, Dana), dan bayar di tempat (COD).',
+      answer: 'Kami menerima pembayaran melalui Transfer Bank, QRIS, E-Wallet (OVO, GoPay, Dana), dan bayar di tempat (COD).',
       category: '📦 Pesanan & Bayar',
       iconName: 'payment',
       colorHex: '#2196F3',
@@ -42,8 +36,7 @@ class FaqRepository {
     FaqItem(
       id: 'faq_3',
       question: 'Apakah bahan makanan dijamin segar dan higienis?',
-      answer:
-          'Ya, semua bahan disortir ketat, dicuci bersih, dan dikemas secara higienis sebelum dikirim ke lokasi Anda.',
+      answer: 'Ya, semua bahan disortir ketat, dicuci bersih, dan dikemas secara higienis sebelum dikirim ke lokasi Anda.',
       category: '🥬 Kualitas Bahan',
       iconName: 'verified_user_outlined',
       colorHex: '#4CAF50',
@@ -51,8 +44,7 @@ class FaqRepository {
     FaqItem(
       id: 'faq_4',
       question: 'Berapa lama bahan masak tahan disimpan?',
-      answer:
-          'Sebaiknya dimasak pada hari yang sama. Jika disimpan di kulkas (chiller), tahan hingga 2-3 hari untuk sayuran, dan di freezer untuk ayam/daging.',
+      answer: 'Sebaiknya dimasak pada hari yang sama. Jika disimpan di kulkas (chiller), tahan hingga 2-3 hari untuk sayuran, dan di freezer untuk ayam/daging.',
       category: '🥬 Kualitas Bahan',
       iconName: 'ac_unit',
       colorHex: '#03A9F4',
@@ -90,10 +82,7 @@ class FaqRepository {
   List<SupportReport> getReports() => List.unmodifiable(_reports);
 
   /// Mengambil FAQ dari API dan memperbarui cache repository.
-  Future<List<FaqItem>> fetchFaqs({
-    String? category,
-    String? query,
-  }) async {
+  Future<List<FaqItem>> fetchFaqs({String? category, String? query}) async {
     final apiService = _apiService;
     if (apiService == null) {
       final normalizedCategory = category?.trim();
@@ -112,9 +101,13 @@ class FaqRepository {
     }
 
     final faqs = await apiService.fetchFaqs(category: category, query: query);
+    final isInitialRequest =
+        (category == null || category.trim().isEmpty) &&
+        (query == null || query.trim().isEmpty);
+    final resolvedFaqs = faqs.isEmpty && isInitialRequest ? _defaultFaqs : faqs;
     _faqs
       ..clear()
-      ..addAll(faqs);
+      ..addAll(resolvedFaqs);
     return List.unmodifiable(_faqs);
   }
 

@@ -32,6 +32,51 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
+<<<<<<< HEAD
+      appBar: const AppTopHeader(
+        title: 'Menu Favorit Anda',
+        showBackButton: true,
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: viewModel.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : viewModel.errorMessage != null
+                ? Center(child: Text(viewModel.errorMessage!))
+                : items.isEmpty
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.favorite_border_rounded,
+                            color: AppColors.muted,
+                            size: 48,
+                          ),
+                          SizedBox(height: 12),
+                          Text(
+                            'Belum ada menu favorit. Tekan ikon hati untuk menyimpan menu.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppColors.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: items.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 10),
+                    itemBuilder: (context, index) =>
+                        _FavoriteMenuCard(item: items[index]),
+                  ),
+          ),
+        ],
+=======
       body: SafeArea(
         child: Column(
           children: [
@@ -118,6 +163,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ),
           ],
         ),
+>>>>>>> origin/main
       ),
     );
   }

@@ -18,6 +18,7 @@ class AppTopHeader extends StatelessWidget implements PreferredSizeWidget {
     this.showBackButton = false,
     this.backButtonKey,
     this.favoriteAction,
+    this.notificationAction,
     this.extraActions = const [],
   });
 
@@ -26,6 +27,7 @@ class AppTopHeader extends StatelessWidget implements PreferredSizeWidget {
   final bool showBackButton;
   final Key? backButtonKey;
   final Widget? favoriteAction;
+  final Widget? notificationAction;
   final List<Widget> extraActions;
 
   @override
@@ -90,7 +92,7 @@ class AppTopHeader extends StatelessWidget implements PreferredSizeWidget {
             onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
           ),
           const SizedBox(width: 8),
-          const NotificationBellButton(),
+          notificationAction ?? const NotificationBellButton(),
         ],
       ),
       bottom: bottom,
@@ -119,15 +121,15 @@ class _HeaderAction extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          width: 28,
-          height: 28,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppColors.surface,
             border: Border.all(color: AppColors.border),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, size: 15, color: AppColors.muted),
+          child: Icon(icon, size: 20, color: AppColors.muted),
         ),
       ),
     );

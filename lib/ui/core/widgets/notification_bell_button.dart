@@ -8,19 +8,28 @@ import '../themes/app_colors.dart';
 /// Tombol ikon lonceng dengan lencana jumlah notifikasi belum dibaca.
 /// Membaca [NotificationViewModel] dari Provider (tanpa singleton global).
 class NotificationBellButton extends StatelessWidget {
-  const NotificationBellButton({super.key});
+  const NotificationBellButton({
+    super.key,
+    this.onTap,
+    this.badgeCount,
+    this.tooltip = 'Notifikasi',
+  });
+
+  final VoidCallback? onTap;
+  final int? badgeCount;
+  final String tooltip;
 
   @override
   Widget build(BuildContext context) {
+    if (badgeCount != null) return _buildButton(context, badgeCount!);
+
     var hasNotificationViewModel = true;
     try {
       Provider.of<NotificationViewModel>(context, listen: false);
     } on ProviderNotFoundException {
       hasNotificationViewModel = false;
     }
-    if (!hasNotificationViewModel) {
-      return _buildButton(context, 0);
-    }
+    if (!hasNotificationViewModel) return _buildButton(context, 0);
 
     return Selector<NotificationViewModel, int>(
       selector: (context, vm) => vm.unreadCount,
@@ -34,10 +43,11 @@ class NotificationBellButton extends StatelessWidget {
 
     return GestureDetector(
       key: const ValueKey('notifications-bell-button'),
-      onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
+      onTap:
+          onTap ?? () => Navigator.pushNamed(context, AppRoutes.notifications),
       child: Semantics(
         button: true,
-        label: 'Notifikasi',
+        label: tooltip,
         child: Stack(
           clipBehavior: Clip.none,
           children: [

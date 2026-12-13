@@ -4,19 +4,18 @@ import 'package:provider/provider.dart';
 
 import '../../../config/api_config.dart';
 import '../../../domain/models/review.dart';
+import '../../../routing/app_routes.dart';
 import '../../../utils/result.dart';
 import '../../../utils/validators.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
-import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/review_viewmodel.dart';
 
 /// Fungsi pemilih foto ulasan (opsional diinjeksi saat widget test).
-typedef ReviewPhotoPicker = Future<ReviewPhotoUpload?> Function(
-  ImageSource source,
-);
+typedef ReviewPhotoPicker =
+    Future<ReviewPhotoUpload?> Function(ImageSource source);
 
 /// Halaman form untuk memberikan atau memperbarui ulasan pesanan beserta foto opsional.
 class ReviewScreen extends StatefulWidget {
@@ -134,9 +133,36 @@ class _ReviewScreenState extends State<ReviewScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppTopHeader(
-          title: viewModel.isEditMode ? 'Ubah Ulasan' : 'Beri Ulasan',
-          showBackButton: true,
+        appBar: AppBar(
+          backgroundColor: AppColors.surface,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+            onPressed: viewModel.isLoading
+                ? null
+                : () => Navigator.maybePop(context),
+          ),
+          title: Text(
+            viewModel.isEditMode ? 'Ubah Ulasan' : 'Beri Ulasan',
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.page),
+              child: GestureDetector(
+                onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+                child: const CircleAvatar(
+                  radius: 16,
+                  backgroundColor: AppColors.primaryDark,
+                  child: Icon(Icons.person, size: 18, color: AppColors.surface),
+                ),
+              ),
+            ),
+          ],
         ),
         body: SafeArea(
           child: SingleChildScrollView(
@@ -364,7 +390,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                 decoration: const InputDecoration(
                                   border: InputBorder.none,
                                   isDense: true,
-                                  hintText: 'Tulis ulasanmu di sini (opsional, maksimal 500 karakter)',
+                                  hintText:
+                                      'Tulis ulasanmu di sini (opsional, maksimal 500 karakter)',
                                   hintStyle: TextStyle(
                                     color: AppColors.muted,
                                     fontSize: 12,

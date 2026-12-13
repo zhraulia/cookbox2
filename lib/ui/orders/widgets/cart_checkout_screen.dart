@@ -9,7 +9,6 @@ import '../../../utils/formatters.dart';
 import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
-import '../../core/widgets/app_top_header.dart';
 import '../../core/widgets/state_views.dart';
 import '../view_models/cart_checkout_viewmodel.dart';
 import '../view_models/cart_viewmodel.dart';
@@ -114,9 +113,12 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppTopHeader(
-        title: 'Checkout ${widget.merchantName}',
-        showBackButton: true,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        title: Text(
+          'Checkout ${widget.merchantName}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
       body: isCartEmpty
           ? EmptyView(
@@ -478,6 +480,7 @@ class CartItemCard extends StatelessWidget {
                       ),
                       _QuantityControl(
                         quantity: cartItem.quantity,
+                        stock: item.stock,
                         onDecrease: onDecrease,
                         onIncrease: onIncrease,
                       ),
@@ -496,11 +499,13 @@ class CartItemCard extends StatelessWidget {
 class _QuantityControl extends StatelessWidget {
   const _QuantityControl({
     required this.quantity,
+    required this.stock,
     required this.onDecrease,
     required this.onIncrease,
   });
 
   final int quantity;
+  final int? stock;
   final VoidCallback onDecrease;
   final VoidCallback onIncrease;
 
@@ -524,7 +529,7 @@ class _QuantityControl extends StatelessWidget {
           IconButton(
             tooltip: 'Tambah jumlah',
             visualDensity: VisualDensity.compact,
-            onPressed: onIncrease,
+            onPressed: stock != null && quantity >= stock! ? null : onIncrease,
             icon: const Icon(Icons.add, size: 18),
           ),
         ],

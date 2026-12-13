@@ -75,9 +75,7 @@ class SupportViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final category = _selectedTopic == 'Semua Topik'
-          ? null
-          : _selectedTopic;
+      final category = _selectedTopic == 'Semua Topik' ? null : _selectedTopic;
       final faqFuture = _faqRepository.fetchFaqs(
         category: category,
         query: _searchQuery,
@@ -88,8 +86,16 @@ class SupportViewModel extends ChangeNotifier {
       _reportHistory = reports;
       _hasLoaded = true;
     } on ApiException catch (error) {
+      // FAQ lokal tetap ditampilkan jika endpoint belum berisi data atau
+      // sedang tidak tersedia, supaya halaman Bantuan tidak menjadi kosong.
+      _faqs = _faqRepository.getFaqs();
+      _reportHistory = _faqRepository.getReports();
+      _hasLoaded = true;
       _errorMessage = error.message;
     } catch (_) {
+      _faqs = _faqRepository.getFaqs();
+      _reportHistory = _faqRepository.getReports();
+      _hasLoaded = true;
       _errorMessage = 'Data pusat bantuan belum dapat dimuat. Coba lagi.';
     } finally {
       _isLoading = false;

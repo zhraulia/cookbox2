@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import '../../../domain/models/promo_preference.dart';
 import '../../../domain/models/umkm.dart';
 import '../../../routing/app_routes.dart';
+import '../../../utils/error_message.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_spacing.dart';
-import '../../core/widgets/promo_notification_sheet.dart';
 import '../../core/widgets/state_views.dart';
 import '../../core/widgets/app_bottom_navigation.dart';
 import '../../core/widgets/app_top_header.dart';
+import '../../core/widgets/promo_notification_sheet.dart';
+import '../../core/widgets/notification_bell_button.dart';
 import '../view_models/umkm_list_viewmodel.dart';
 
 const double _iconSize = 16;
@@ -53,43 +55,24 @@ class _UmkmListScreenState extends State<UmkmListScreen> {
     );
   }
 
-  Future<void> _openPromoForm(Umkm umkm) async {
-    final result = await Navigator.pushNamed<PromoPreference>(
-      context,
-      AppRoutes.promoForm,
-      arguments: umkm,
-    );
-
-    if (!mounted || result == null) return;
-
-    final outcome = await context.read<UmkmListViewModel>().savePromoPreference(
-      umkm,
-      result,
-    );
+  Future<void> _follow(Umkm umkm) async {
+    late final SavePromoOutcome outcome;
+    try {
+      outcome = await context.read<UmkmListViewModel>().savePromoPreference(
+        umkm,
+        const PromoPreference(types: PromoPreference.availableTypes),
+      );
+    } catch (error) {
+      if (mounted) _showMessage(errorMessageOf(error));
+      return;
+    }
     if (!mounted) return;
 
-    if (outcome.firstMatchingPromo != null) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Promo cocok ditemukan: ${outcome.firstMatchingPromo!.title}',
-          ),
-          duration: const Duration(seconds: 2),
-          persist: false,
-          action: SnackBarAction(
-            label: 'Lihat',
-            onPressed: () => showPromoNotificationSheet(context),
-          ),
-        ),
-      );
-    } else {
-      _showMessage(
-        outcome.wasFollowing
-            ? 'Pilihan promo ${outcome.umkm.name} diperbarui'
-            : 'Kamu mengikuti ${outcome.umkm.name}',
-      );
-    }
+    _showMessage(
+      outcome.wasFollowing
+          ? 'Notifikasi promo ${outcome.umkm.name} tetap aktif.'
+          : 'Kamu mengikuti ${outcome.umkm.name}. Jika ada promo, kamu akan menerima notifikasi.',
+    );
   }
 
   Future<void> _unfollow(Umkm umkm) async {
@@ -113,9 +96,13 @@ class _UmkmListScreenState extends State<UmkmListScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    final updated = await context.read<UmkmListViewModel>().unfollowUmkm(
-      umkm.id,
-    );
+    late final Umkm updated;
+    try {
+      updated = await context.read<UmkmListViewModel>().unfollowUmkm(umkm.id);
+    } catch (error) {
+      if (mounted) _showMessage(errorMessageOf(error));
+      return;
+    }
     if (!mounted) return;
     _showMessage('Berhenti mengikuti ${updated.name}');
   }
@@ -129,7 +116,17 @@ class _UmkmListScreenState extends State<UmkmListScreen> {
     final viewModel = context.watch<UmkmListViewModel>();
 
     return Scaffold(
-      appBar: const AppTopHeader(title: 'UMKM Lokal'),
+      appBar: AppTopHeader(
+        title: 'UMKM Lokal',
+        notificationAction: NotificationBellButton(
+          tooltip: 'Notifikasi Promo',
+          badgeCount: viewModel.matchingPromosCount,
+          onTap: () async {
+            await showPromoNotificationSheet(context);
+            if (mounted) viewModel.refreshNotificationCount();
+          },
+        ),
+      ),
       body: Column(
         children: [
           _buildSearchAndFilter(viewModel),
@@ -238,8 +235,7 @@ class _UmkmListScreenState extends State<UmkmListScreen> {
           umkm: umkm,
           distance: viewModel.distanceLabelFor(umkm),
           onTap: () => _openDetail(umkm),
-          onFollow: () => _openPromoForm(umkm),
-          onEdit: () => _openPromoForm(umkm),
+          onFollow: () => _follow(umkm),
           onUnfollow: () => _unfollow(umkm),
         );
       },
@@ -252,7 +248,6 @@ class _UmkmCard extends StatelessWidget {
   final String? distance;
   final VoidCallback onTap;
   final VoidCallback onFollow;
-  final VoidCallback onEdit;
   final VoidCallback onUnfollow;
 
   const _UmkmCard({
@@ -260,7 +255,6 @@ class _UmkmCard extends StatelessWidget {
     this.distance,
     required this.onTap,
     required this.onFollow,
-    required this.onEdit,
     required this.onUnfollow,
   });
 
@@ -377,7 +371,6 @@ class _UmkmCard extends StatelessWidget {
               _FollowActions(
                 umkm: umkm,
                 onFollow: onFollow,
-                onEdit: onEdit,
                 onUnfollow: onUnfollow,
               ),
             ],
@@ -388,7 +381,7 @@ class _UmkmCard extends StatelessWidget {
   }
 }
 
-/// Ringkasan pilihan promo yang tampil di kartu setelah UMKM diikuti.
+/// Status notifikasi promo yang tampil di kartu setelah UMKM diikuti.
 class _PromoSummary extends StatelessWidget {
   final PromoPreference promo;
 
@@ -408,7 +401,7 @@ class _PromoSummary extends StatelessWidget {
         const SizedBox(width: AppSpacing.small),
         Expanded(
           child: Text(
-            'Promo: ${promo.summary}',
+            'Notifikasi promo aktif',
             style: textTheme.bodyMedium?.copyWith(
               color: AppColors.primary,
               fontWeight: FontWeight.w700,
@@ -420,18 +413,16 @@ class _PromoSummary extends StatelessWidget {
   }
 }
 
-/// Tombol aksi pada kartu: "Ikuti" saat belum diikuti,
-/// "Ubah Promo" dan "Berhenti" saat sudah diikuti.
+/// Tombol aksi pada kartu: "Ikuti" saat belum diikuti dan "Berhenti"
+/// saat sudah diikuti.
 class _FollowActions extends StatelessWidget {
   final Umkm umkm;
   final VoidCallback onFollow;
-  final VoidCallback onEdit;
   final VoidCallback onUnfollow;
 
   const _FollowActions({
     required this.umkm,
     required this.onFollow,
-    required this.onEdit,
     required this.onUnfollow,
   });
 
@@ -450,17 +441,6 @@ class _FollowActions extends StatelessWidget {
                 TextButton(
                   onPressed: onUnfollow,
                   child: const Text('Berhenti'),
-                ),
-                const SizedBox(width: AppSpacing.small),
-                OutlinedButton.icon(
-                  onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Ubah Promo'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: const BorderSide(color: AppColors.primary),
-                    shape: buttonShape,
-                  ),
                 ),
               ],
             )

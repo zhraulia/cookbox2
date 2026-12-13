@@ -11,6 +11,7 @@ class Item {
     required this.category,
     this.imageUrl,
     this.price,
+    this.stock,
     this.rating = 4.9,
     this.ingredients = const [],
     this.cookingDuration,
@@ -25,6 +26,7 @@ class Item {
   final String category;
   final String? imageUrl;
   final int? price;
+  final int? stock;
   final double rating;
   final List<String> ingredients;
   final String? cookingDuration;
@@ -46,6 +48,7 @@ class Item {
       category: json['category']?.toString() ?? '',
       imageUrl: json['imageUrl']?.toString(),
       price: (json['price'] as num?)?.toInt(),
+      stock: (json['stock'] as num?)?.toInt(),
       rating: (json['rating'] as num?)?.toDouble() ?? 0,
       ingredients: readStringList('ingredients'),
       cookingDuration: json['cookingDuration']?.toString(),
@@ -65,6 +68,7 @@ class Item {
     String? category,
     String? imageUrl,
     int? price,
+    int? stock,
     double? rating,
     List<String>? ingredients,
     String? cookingDuration,
@@ -79,6 +83,7 @@ class Item {
       category: category ?? this.category,
       imageUrl: imageUrl ?? this.imageUrl,
       price: price ?? this.price,
+      stock: stock ?? this.stock,
       rating: rating ?? this.rating,
       ingredients: ingredients ?? this.ingredients,
       cookingDuration: cookingDuration ?? this.cookingDuration,
