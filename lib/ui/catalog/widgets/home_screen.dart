@@ -7,8 +7,8 @@ import '../../../domain/models/item.dart';
 import '../../../routing/app_routes.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text_styles.dart';
-import '../../core/widgets/app_bottom_navigation.dart';
-import '../../core/widgets/app_top_header.dart';
+import '../../core/widgets/cookbox_logo.dart';
+import '../../core/widgets/notification_bell_button.dart';
 import '../../core/widgets/state_views.dart';
 import '../../notifications/view_models/notification_viewmodel.dart';
 import '../view_models/favorites_viewmodel.dart';
@@ -190,12 +190,24 @@ class _HomeScreenState extends State<HomeScreen> {
           width: double.infinity,
           child: CustomScrollView(
             slivers: [
+<<<<<<< HEAD
               const SliverToBoxAdapter(child: AppTopHeader()),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 100),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     const SizedBox(height: 4),
+=======
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _HomeHeader(
+                      onOpenFavorites: () =>
+                          Navigator.pushNamed(context, AppRoutes.favorites),
+                    ),
+                    const SizedBox(height: 14),
+>>>>>>> origin/main
                     _SearchBar(
                       controller: _searchController,
                       onChanged: viewModel.setSearchQuery,
@@ -208,10 +220,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                     const SizedBox(height: 14),
+<<<<<<< HEAD
                     _PromoBanner(
                       onTap: () =>
                           Navigator.pushNamed(context, AppRoutes.menuCatalog),
                     ),
+=======
+                    const _PromoBanner(),
+>>>>>>> origin/main
                     const SizedBox(height: 16),
                     const SizedBox(height: 4),
                     const _SectionHeading(
@@ -241,9 +257,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+<<<<<<< HEAD
       bottomNavigationBar: const AppBottomNavigation(
         currentRoute: AppRoutes.home,
       ),
+=======
+      bottomNavigationBar: const _HomeBottomBar(),
+>>>>>>> origin/main
     );
   }
 }
@@ -381,6 +401,43 @@ class _ItemCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.onOpenFavorites});
+
+  final VoidCallback onOpenFavorites;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const CookBoxLogo(compact: true),
+        const Spacer(),
+        _HeaderAction(
+          key: const ValueKey('favorites-page-link'),
+          icon: Icons.favorite_border_rounded,
+          tooltip: 'Menu favorit Anda',
+          onTap: onOpenFavorites,
+        ),
+        const SizedBox(width: 10),
+        // Aksi keranjang membuka alur keranjang belanja.
+        _HeaderAction(
+          icon: Icons.shopping_bag_outlined,
+          onTap: () => Navigator.pushNamed(context, AppRoutes.cart),
+        ),
+        const SizedBox(width: 10),
+        _HeaderAction(
+          icon: Icons.person_outline_rounded,
+          tooltip: 'Profil Saya',
+          onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+        ),
+        const SizedBox(width: 10),
+        const NotificationBellButton(),
+      ],
     );
   }
 }
@@ -526,7 +583,11 @@ class _PromoBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 7),
                   const Text(
+<<<<<<< HEAD
                     'Masak Lezat, Lebih Hemat',
+=======
+                    'Masak Lezat, Hemat s/d\n40%',
+>>>>>>> origin/main
                     style: TextStyle(
                       color: Colors.white,
                       height: 1.05,
@@ -536,6 +597,7 @@ class _PromoBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   const Text(
+<<<<<<< HEAD
                     'Paket bahan praktis untuk masak enak di rumah.',
                     style: TextStyle(color: Colors.white, fontSize: 9),
                   ),
@@ -569,6 +631,30 @@ class _PromoBanner extends StatelessWidget {
                       ),
                     ),
                   ),
+=======
+                    'Paket bahan serba praktis buatmu.',
+                    style: TextStyle(color: Colors.white, fontSize: 9),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'Klaim Voucher  ›',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+>>>>>>> origin/main
                 ],
               ),
             ),
@@ -758,6 +844,126 @@ class _PopularMenuGrid extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _HomeBottomBar extends StatelessWidget {
+  const _HomeBottomBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        padding: const EdgeInsets.fromLTRB(14, 9, 14, 7),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            const _NavigationItem(
+              icon: Icons.home_filled,
+              label: 'Beranda',
+              selected: true,
+            ),
+            _NavigationItem(
+              icon: Icons.restaurant_menu_rounded,
+              label: 'Menu',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.menuCatalog),
+            ),
+            _NavigationItem(
+              icon: Icons.receipt_long_outlined,
+              label: 'Pesanan',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.orders),
+            ),
+            _NavigationItem(
+              icon: Icons.storefront_outlined,
+              label: 'UMKM',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.umkmList),
+            ),
+            _NavigationItem(
+              icon: Icons.person_outline_rounded,
+              label: 'Bantuan',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.support),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavigationItem extends StatelessWidget {
+  const _NavigationItem({
+    required this.icon,
+    required this.label,
+    this.selected = false,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.accent : AppColors.muted;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 22, color: color),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              color: color,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    super.key,
+    required this.icon,
+    this.tooltip,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String? tooltip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Icon(icon, size: 20, color: AppColors.muted),
+        ),
+      ),
     );
   }
 }

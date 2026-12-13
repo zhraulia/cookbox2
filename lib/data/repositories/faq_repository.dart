@@ -128,6 +128,7 @@ class FaqRepository {
     required String category,
     required String title,
     required String description,
+    SupportReportPhotoUpload? photo,
   }) async {
     final apiService = _apiService;
     if (apiService != null) {
@@ -135,6 +136,7 @@ class FaqRepository {
         category: category,
         title: title.trim(),
         description: description.trim(),
+        photo: photo,
       );
       _reports.removeWhere((existing) => existing.id == report.id);
       _reports.insert(0, report);

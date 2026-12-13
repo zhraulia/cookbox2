@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:nama_project/data/model/auth_api_model.dart';
-import 'package:nama_project/data/model/cart_api_model.dart';
 import 'package:nama_project/data/repositories/auth_repository.dart';
 import 'package:nama_project/data/repositories/cart_repository.dart';
 import 'package:nama_project/data/services/api_client.dart';
@@ -68,6 +67,7 @@ void main() {
     });
 
     test('logout mengosongkan keranjang', () async {
+<<<<<<< HEAD
       final cartRepository =
           CartRepository(
             apiService: FakeCartApiService(
@@ -92,6 +92,21 @@ void main() {
               category: 'Uji',
             ),
           );
+=======
+      final cartRepository = CartRepository(
+        apiService: FakeCartApiService(),
+      )
+        ..addItem(
+          const Item(
+            id: 'item-logout',
+            title: 'Menu uji',
+            subtitle: 'Menu',
+            description: 'Menu untuk menguji logout.',
+            merchantName: 'UMKM Uji',
+            category: 'Uji',
+          ),
+        );
+>>>>>>> origin/main
       final authRepo = AuthRepository(
         authApiService: FakeAuthApiService(),
         tokenStorage: FakeTokenStorage(),
@@ -107,30 +122,28 @@ void main() {
       expect(cartRepository.getItems(), isEmpty);
     });
 
-    test(
-      'login gagal menyimpan errorMessage dan clearError menghapusnya',
-      () async {
-        final authRepo = AuthRepository(
-          authApiService: _ErrorAuthApiService(
-            statusCode: 401,
-            message: 'Nomor HP atau password salah.',
-          ),
-          tokenStorage: FakeTokenStorage(),
-          deviceApiService: FakeDeviceApiService(),
-        );
-        final vm = LoginViewModel(
-          authRepository: authRepo,
-          cartRepository: CartRepository(apiService: FakeCartApiService()),
-        );
+    test('login gagal menyimpan errorMessage dan clearError menghapusnya',
+        () async {
+      final authRepo = AuthRepository(
+        authApiService: _ErrorAuthApiService(
+          statusCode: 401,
+          message: 'Nomor HP atau password salah.',
+        ),
+        tokenStorage: FakeTokenStorage(),
+        deviceApiService: FakeDeviceApiService(),
+      );
+      final vm = LoginViewModel(
+        authRepository: authRepo,
+        cartRepository: CartRepository(apiService: FakeCartApiService()),
+      );
 
-        final ok = await vm.login(phone: '8123456789', password: 'salah');
-        expect(ok, isFalse);
-        expect(vm.errorMessage, 'Nomor HP atau password salah.');
+      final ok = await vm.login(phone: '8123456789', password: 'salah');
+      expect(ok, isFalse);
+      expect(vm.errorMessage, 'Nomor HP atau password salah.');
 
-        vm.clearError();
-        expect(vm.errorMessage, isNull);
-      },
-    );
+      vm.clearError();
+      expect(vm.errorMessage, isNull);
+    });
   });
 
   group('SessionCheckViewModel', () {
@@ -161,25 +174,23 @@ void main() {
       expect(vm.authenticatedUser?.id, '1');
     });
 
-    test(
-      '401 dari /auth/me menghapus token dan menjadi unauthenticated',
-      () async {
-        final tokenStorage = FakeTokenStorage();
-        await tokenStorage.saveToken('expired-jwt');
-        final authRepo = AuthRepository(
-          authApiService: _ErrorAuthApiService(
-            statusCode: 401,
-            message: 'Token kedaluwarsa.',
-          ),
-          tokenStorage: tokenStorage,
-          deviceApiService: FakeDeviceApiService(),
-        );
-        final vm = SessionCheckViewModel(authRepository: authRepo);
+    test('401 dari /auth/me menghapus token dan menjadi unauthenticated',
+        () async {
+      final tokenStorage = FakeTokenStorage();
+      await tokenStorage.saveToken('expired-jwt');
+      final authRepo = AuthRepository(
+        authApiService: _ErrorAuthApiService(
+          statusCode: 401,
+          message: 'Token kedaluwarsa.',
+        ),
+        tokenStorage: tokenStorage,
+        deviceApiService: FakeDeviceApiService(),
+      );
+      final vm = SessionCheckViewModel(authRepository: authRepo);
 
-        await vm.checkSessionCommand.execute();
-        expect(vm.outcome, SessionCheckOutcome.unauthenticated);
-        expect(await tokenStorage.readToken(), isNull);
-      },
-    );
+      await vm.checkSessionCommand.execute();
+      expect(vm.outcome, SessionCheckOutcome.unauthenticated);
+      expect(await tokenStorage.readToken(), isNull);
+    });
   });
 }
